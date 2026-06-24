@@ -1,0 +1,12 @@
+# macOS 系统文件
+.DS_Store
+
+# 编辑器 / IDE
+.idea/
+*.swp
+
+# 通用日志
+*.log
+
+# 注：superpower-test/jiadian 子目录沿用其自带的 .gitignore，
+#     已忽略 .env、local_settings.py 等敏感文件，密钥不会被提交。

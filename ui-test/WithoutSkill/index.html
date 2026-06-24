@@ -1,0 +1,1204 @@
+<!--
+	文件：index.html
+	项目：REVERIE · 梦境旅行社 / Bureau of Oneiric Travel
+	说明：强创意导向的高保真官网式体验页，单文件实现（HTML + 内嵌 CSS / JS）
+	依赖：仅引用 Google Fonts，无构建步骤、无第三方框架
+	作者：Charles
+-->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+	<meta charset="UTF-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+	<title>REVERIE · 梦境旅行社 — 今夜，去一个醒着到不了的地方</title>
+	<meta name="description" content="REVERIE 梦境旅行社，仅在夜间营业。我们为清醒的人策划梦里的远行：月球海岸、会下雨的图书馆、漂浮温室列车、午夜植物园……挑一条路线，闭上眼。" />
+
+	<!-- 字体：Fraunces 衬线标题 / Spline Sans Mono 票据标签 / Hanken Grotesk 正文 -->
+	<link rel="preconnect" href="https://fonts.googleapis.com" />
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+	<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,400..600&family=Hanken+Grotesk:wght@300;400;500&family=Spline+Sans+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+	<style>
+		/* ============================================================
+		   1. 设计令牌（颜色 / 字体 / 尺度）
+		   ============================================================ */
+		:root{
+			/* 夜色基底 */
+			--void:#0a0f0d;
+			--ink:#0e1512;
+			--ink-2:#13201a;
+			/* 发丝线 */
+			--line:rgba(239,231,214,.14);
+			--line-2:rgba(239,231,214,.28);
+			/* 羊皮纸暖白 */
+			--paper:#efe7d6;
+			--paper-2:#f5efe2;
+			--paper-dim:#9fa79b;
+			--ink-on-paper:#16211c;
+			/* 强调色：琥珀火光 / 海玻璃青 / 旧玫瑰 */
+			--ember:#e0a25b;
+			--ember-deep:#c98438;
+			--sea:#8fb6a6;
+			--rose:#d7948c;
+
+			--radius:16px;
+			--radius-sm:999px;
+			--maxw:1280px;
+
+			--serif:'Fraunces',Georgia,'Songti SC',serif;
+			--mono:'Spline Sans Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+			--sans:'Hanken Grotesk',system-ui,-apple-system,'PingFang SC',sans-serif;
+
+			--ease:cubic-bezier(.22,.61,.36,1);
+		}
+
+		/* ============================================================
+		   2. 基础重置与排版
+		   ============================================================ */
+		*{box-sizing:border-box;margin:0;padding:0}
+		html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+		body{
+			background:var(--void);
+			color:var(--paper);
+			font-family:var(--sans);
+			font-weight:300;
+			line-height:1.65;
+			letter-spacing:.01em;
+			overflow-x:hidden;
+			text-rendering:optimizeLegibility;
+			-webkit-font-smoothing:antialiased;
+		}
+		img,svg{display:block;max-width:100%}
+		a{color:inherit;text-decoration:none}
+		button{font:inherit;color:inherit;cursor:pointer;background:none;border:none}
+		ul{list-style:none}
+
+		.wrap{max-width:var(--maxw);margin-inline:auto;padding-inline:clamp(20px,5vw,68px)}
+
+		/* 通用文字部件 */
+		.eyebrow{
+			font-family:var(--mono);
+			font-size:.7rem;
+			letter-spacing:.32em;
+			text-transform:uppercase;
+			color:var(--paper-dim);
+			display:inline-flex;
+			align-items:center;
+			gap:.7em;
+		}
+		.eyebrow::before{
+			content:"";
+			width:26px;height:1px;
+			background:var(--ember);
+			display:inline-block;
+		}
+		.serif{font-family:var(--serif)}
+		.muted{color:var(--paper-dim)}
+
+		/* 焦点可见态：全站统一琥珀描边 */
+		:focus-visible{
+			outline:2px solid var(--ember);
+			outline-offset:3px;
+			border-radius:4px;
+		}
+
+		/* 章节标题块 */
+		.section-head{
+			display:flex;
+			align-items:flex-end;
+			justify-content:space-between;
+			gap:24px;
+			flex-wrap:wrap;
+			padding-bottom:30px;
+			border-bottom:1px solid var(--line);
+			margin-bottom:clamp(36px,5vw,64px);
+		}
+		.section-head h2{
+			font-family:var(--serif);
+			font-weight:340;
+			font-size:clamp(2rem,4.6vw,3.4rem);
+			line-height:1.04;
+			letter-spacing:-.01em;
+			max-width:14ch;
+		}
+		.section-head h2 em{font-style:italic;color:var(--ember)}
+		.section-head .aside{
+			font-family:var(--mono);
+			font-size:.74rem;
+			letter-spacing:.06em;
+			color:var(--paper-dim);
+			max-width:30ch;
+			text-align:right;
+		}
+
+		.section{padding-block:clamp(72px,10vw,140px)}
+
+		/* ============================================================
+		   3. 全局纹理与装饰层
+		   ============================================================ */
+		/* 噪点颗粒：让画面像被冲洗过的夜间胶片 */
+		.grain{
+			position:fixed;inset:0;
+			z-index:60;
+			pointer-events:none;
+			opacity:.05;
+			mix-blend-mode:overlay;
+			background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+		}
+		/* 顶部柔光：像远处的城市辉光 */
+		.aurora{
+			position:fixed;
+			top:-40vh;left:50%;
+			transform:translateX(-50%);
+			width:120vw;height:90vh;
+			pointer-events:none;
+			z-index:0;
+			background:
+				radial-gradient(60% 50% at 30% 30%,rgba(143,182,166,.10),transparent 70%),
+				radial-gradient(50% 50% at 75% 20%,rgba(224,162,91,.10),transparent 70%);
+			filter:blur(8px);
+		}
+
+		/* ============================================================
+		   4. 顶部工具条 + 导航
+		   ============================================================ */
+		.utility{
+			position:relative;z-index:40;
+			border-bottom:1px solid var(--line);
+			font-family:var(--mono);
+			font-size:.66rem;
+			letter-spacing:.18em;
+			text-transform:uppercase;
+			color:var(--paper-dim);
+		}
+		.utility .wrap{
+			display:flex;justify-content:space-between;align-items:center;
+			height:38px;
+		}
+		.utility .dot{color:var(--sea)}
+		.utility .right{display:flex;gap:22px}
+		.utility .right span:last-child{color:var(--ember)}
+
+		header{
+			position:sticky;top:0;z-index:50;
+			background:color-mix(in srgb,var(--void) 78%,transparent);
+			backdrop-filter:blur(14px) saturate(120%);
+			-webkit-backdrop-filter:blur(14px) saturate(120%);
+			border-bottom:1px solid transparent;
+			transition:border-color .4s,background .4s;
+		}
+		header.scrolled{border-bottom-color:var(--line);background:color-mix(in srgb,var(--void) 92%,transparent)}
+		.nav{
+			display:flex;align-items:center;justify-content:space-between;
+			height:72px;
+		}
+		/* 印章式品牌标识 */
+		.brand{display:flex;align-items:center;gap:14px}
+		.seal{
+			width:38px;height:38px;flex:none;
+			border:1px solid var(--line-2);
+			border-radius:50%;
+			display:grid;place-items:center;
+			font-family:var(--serif);
+			font-size:1.05rem;
+			color:var(--ember);
+			position:relative;
+		}
+		.seal::after{
+			content:"";position:absolute;inset:4px;
+			border:1px solid var(--line);border-radius:50%;
+		}
+		.brand .name{
+			font-family:var(--serif);
+			font-size:1.32rem;
+			letter-spacing:.16em;
+			line-height:1;
+		}
+		.brand .sub{
+			font-family:var(--mono);
+			font-size:.6rem;
+			letter-spacing:.3em;
+			color:var(--paper-dim);
+			text-transform:uppercase;
+			margin-top:3px;
+		}
+
+		.nav-links{display:flex;align-items:center;gap:34px}
+		.nav-links a{
+			font-family:var(--mono);
+			font-size:.78rem;
+			letter-spacing:.08em;
+			color:var(--paper);
+			position:relative;
+			padding:6px 0;
+			opacity:.78;
+			transition:opacity .3s;
+		}
+		.nav-links a .en{display:block;font-size:.58rem;letter-spacing:.22em;color:var(--paper-dim);text-transform:uppercase;margin-top:1px}
+		/* 导航下划线：悬停由中向两侧展开 */
+		.nav-links a::after{
+			content:"";position:absolute;left:0;bottom:0;
+			width:100%;height:1px;background:var(--ember);
+			transform:scaleX(0);transform-origin:center;
+			transition:transform .42s var(--ease);
+		}
+		.nav-links a:hover,.nav-links a:focus-visible{opacity:1}
+		.nav-links a:hover::after,.nav-links a[aria-current="page"]::after{transform:scaleX(1)}
+		.nav-links a[aria-current="page"]{opacity:1;color:var(--ember)}
+
+		.nav-cta{margin-left:8px}
+
+		/* 移动端汉堡按钮 */
+		.burger{
+			display:none;
+			width:44px;height:44px;
+			border:1px solid var(--line-2);
+			border-radius:12px;
+			place-items:center;
+		}
+		.burger span{display:block;width:18px;height:1.4px;background:var(--paper);position:relative;transition:.34s var(--ease)}
+		.burger span::before,.burger span::after{content:"";position:absolute;left:0;width:18px;height:1.4px;background:var(--paper);transition:.34s var(--ease)}
+		.burger span::before{top:-6px}
+		.burger span::after{top:6px}
+		body.menu-open .burger span{background:transparent}
+		body.menu-open .burger span::before{top:0;transform:rotate(45deg)}
+		body.menu-open .burger span::after{top:0;transform:rotate(-45deg)}
+
+		/* 按钮系统 */
+		.btn{
+			display:inline-flex;align-items:center;gap:.7em;
+			font-family:var(--mono);
+			font-size:.76rem;
+			letter-spacing:.1em;
+			text-transform:uppercase;
+			padding:13px 22px;
+			border-radius:var(--radius-sm);
+			border:1px solid transparent;
+			transition:transform .3s var(--ease),background .3s,color .3s,border-color .3s,box-shadow .3s;
+			will-change:transform;
+		}
+		.btn .arrow{transition:transform .35s var(--ease)}
+		.btn:hover .arrow{transform:translateX(4px)}
+		.btn--primary{
+			background:var(--ember);
+			color:var(--void);
+			box-shadow:0 0 0 0 rgba(224,162,91,.4);
+		}
+		.btn--primary:hover{background:#ecb877;transform:translateY(-2px);box-shadow:0 14px 34px -14px rgba(224,162,91,.8)}
+		.btn--primary:active{transform:translateY(0)}
+		.btn--ghost{border-color:var(--line-2);color:var(--paper)}
+		.btn--ghost:hover{border-color:var(--ember);color:var(--ember);transform:translateY(-2px)}
+		.btn--sm{padding:9px 16px;font-size:.68rem}
+
+		/* ============================================================
+		   5. 首屏 Hero
+		   ============================================================ */
+		.hero{position:relative;z-index:1;overflow:hidden;padding-block:clamp(70px,11vw,150px)}
+		.hero__grid{
+			display:grid;
+			grid-template-columns:minmax(0,1fr) minmax(0,.62fr);
+			gap:clamp(40px,6vw,90px);
+			align-items:center;
+		}
+		.hero__eyebrow{margin-bottom:30px}
+		.hero h1{
+			font-family:var(--serif);
+			font-weight:320;
+			font-size:clamp(2.9rem,8.4vw,6.6rem);
+			line-height:.98;
+			letter-spacing:-.02em;
+		}
+		.hero h1 em{font-style:italic;color:var(--ember);font-weight:380}
+		.hero h1 .ln{display:block}
+		.hero__lead{
+			margin-top:34px;
+			max-width:42ch;
+			font-size:clamp(1.02rem,1.6vw,1.18rem);
+			color:#d8d2c2;
+			font-weight:300;
+		}
+		.hero__actions{margin-top:42px;display:flex;gap:16px;flex-wrap:wrap}
+
+		/* 首屏右侧票据 */
+		.ticket{
+			position:relative;
+			border:1px solid var(--line-2);
+			border-radius:20px;
+			background:linear-gradient(160deg,var(--ink-2),var(--ink));
+			padding:30px 30px 26px;
+			box-shadow:0 40px 80px -50px #000;
+		}
+		.ticket::before,.ticket::after{
+			content:"";position:absolute;top:50%;width:22px;height:22px;
+			background:var(--void);border:1px solid var(--line-2);border-radius:50%;
+			transform:translateY(-50%);
+		}
+		.ticket::before{left:-12px}
+		.ticket::after{right:-12px}
+		.ticket__top{display:flex;justify-content:space-between;align-items:flex-start;padding-bottom:18px;border-bottom:1px dashed var(--line-2)}
+		.ticket__no{font-family:var(--mono);font-size:.66rem;letter-spacing:.24em;color:var(--paper-dim);text-transform:uppercase}
+		.ticket__moon{font-family:var(--serif);font-size:2.4rem;line-height:1;color:var(--paper)}
+		.ticket__title{font-family:var(--serif);font-size:1.6rem;margin:20px 0 4px;font-weight:360}
+		.ticket__title em{font-style:italic;color:var(--ember)}
+		.ticket__rows{margin-top:22px;display:grid;gap:13px}
+		.ticket__row{display:flex;justify-content:space-between;font-family:var(--mono);font-size:.74rem;letter-spacing:.05em}
+		.ticket__row span:first-child{color:var(--paper-dim)}
+		.ticket__row span:last-child{color:var(--paper)}
+		.ticket__stamp{
+			margin-top:22px;padding-top:18px;border-top:1px dashed var(--line-2);
+			display:flex;align-items:center;justify-content:space-between;
+		}
+		.ticket__seal{
+			font-family:var(--mono);font-size:.6rem;letter-spacing:.2em;text-transform:uppercase;
+			color:var(--sea);border:1px solid color-mix(in srgb,var(--sea) 50%,transparent);
+			padding:5px 10px;border-radius:6px;transform:rotate(-4deg);
+		}
+
+		/* 首屏漂浮装饰：尘埃与星环 */
+		.hero__decor{position:absolute;inset:0;z-index:-1;pointer-events:none}
+		.dust{position:absolute;width:3px;height:3px;border-radius:50%;background:var(--paper);opacity:.5}
+		.ring{
+			position:absolute;right:-12%;top:-30%;
+			width:60vw;height:60vw;max-width:760px;max-height:760px;
+			border:1px solid var(--line);border-radius:50%;
+			opacity:.5;
+		}
+		.ring::after{content:"";position:absolute;inset:11%;border:1px solid var(--line);border-radius:50%}
+
+		/* ============================================================
+		   6. 出发滚动条 Ticker
+		   ============================================================ */
+		.ticker{
+			border-block:1px solid var(--line);
+			overflow:hidden;
+			background:var(--ink);
+			position:relative;z-index:1;
+		}
+		.ticker__track{display:inline-flex;white-space:nowrap;animation:ticker 42s linear infinite}
+		.ticker:hover .ticker__track{animation-play-state:paused}
+		.ticker__group{display:inline-flex;align-items:center}
+		.ticker__group span{
+			font-family:var(--mono);font-size:.76rem;letter-spacing:.14em;text-transform:uppercase;
+			color:var(--paper-dim);padding:15px 0;
+			display:inline-flex;align-items:center;
+		}
+		.ticker__group span::after{content:"✦";color:var(--ember);margin:0 28px;font-size:.6rem}
+		@keyframes ticker{to{transform:translateX(-50%)}}
+
+		/* ============================================================
+		   7. 情绪指南针 Mood Compass（筛选器）
+		   ============================================================ */
+		.compass__bar{
+			display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+			margin-bottom:14px;
+		}
+		.chips{display:flex;gap:10px;flex-wrap:wrap}
+		.chip{
+			font-family:var(--mono);font-size:.74rem;letter-spacing:.05em;
+			padding:9px 16px;border-radius:var(--radius-sm);
+			border:1px solid var(--line-2);color:var(--paper);
+			display:inline-flex;align-items:center;gap:.5em;
+			transition:.3s var(--ease);
+		}
+		.chip .en{font-size:.56rem;letter-spacing:.16em;color:var(--paper-dim);text-transform:uppercase}
+		.chip:hover{border-color:var(--ember);color:var(--ember);transform:translateY(-1px)}
+		.chip[aria-pressed="true"]{background:var(--ember);border-color:var(--ember);color:var(--void)}
+		.chip[aria-pressed="true"] .en{color:rgba(10,15,13,.6)}
+		.compass__count{font-family:var(--mono);font-size:.74rem;color:var(--paper-dim);letter-spacing:.05em;margin-left:auto}
+		.compass__count b{color:var(--ember);font-weight:500}
+
+		/* ============================================================
+		   8. 目的地名录 Gallery + 卡片 + SVG 场景
+		   ============================================================ */
+		.dest-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:clamp(18px,2vw,28px)}
+		.dest-card{
+			grid-column:span 3;
+			position:relative;
+			border:1px solid var(--line);
+			border-radius:var(--radius);
+			background:linear-gradient(165deg,var(--ink-2),var(--ink));
+			overflow:hidden;
+			display:flex;flex-direction:column;
+			transition:transform .5s var(--ease),border-color .5s,box-shadow .5s,opacity .5s,filter .5s;
+		}
+		.dest-card:nth-child(1),.dest-card:nth-child(6){grid-column:span 4}
+		.dest-card:nth-child(2),.dest-card:nth-child(5){grid-column:span 2}
+		.dest-card:hover{
+			transform:translateY(-7px);
+			border-color:var(--line-2);
+			box-shadow:0 40px 70px -44px #000,0 0 0 1px rgba(224,162,91,.12);
+		}
+		/* 筛选未命中态 */
+		.dest-card.is-dim{opacity:.26;filter:saturate(.45)}
+		.dest-card.is-dim:hover{transform:none}
+
+		.dest-card__media{
+			position:relative;
+			aspect-ratio:16/10;
+			background:radial-gradient(120% 120% at 70% 10%,var(--ink-2),var(--void));
+			overflow:hidden;
+			border-bottom:1px solid var(--line);
+		}
+		.dest-card:nth-child(1) .dest-card__media,
+		.dest-card:nth-child(6) .dest-card__media{aspect-ratio:16/8}
+		.scene{position:absolute;inset:0}
+		.scene svg{width:100%;height:100%}
+		.dest-card:hover .scene{transform:scale(1.04)}
+		.scene{transition:transform .8s var(--ease)}
+
+		/* 卡片角标 */
+		.dest-card__no{
+			position:absolute;top:14px;left:16px;z-index:2;
+			font-family:var(--mono);font-size:.66rem;letter-spacing:.2em;color:var(--paper);
+			text-shadow:0 1px 8px #000;
+		}
+		.badge{
+			position:absolute;top:13px;right:14px;z-index:2;
+			font-family:var(--mono);font-size:.6rem;letter-spacing:.12em;text-transform:uppercase;
+			padding:5px 10px;border-radius:var(--radius-sm);
+			display:inline-flex;align-items:center;gap:.5em;
+			background:color-mix(in srgb,var(--void) 70%,transparent);
+			backdrop-filter:blur(6px);
+			border:1px solid var(--line-2);
+		}
+		.badge .led{width:6px;height:6px;border-radius:50%}
+		.badge--open{color:var(--sea)}
+		.badge--open .led{background:var(--sea);box-shadow:0 0 8px var(--sea)}
+		.badge--wait{color:var(--ember)}
+		.badge--wait .led{background:var(--ember);box-shadow:0 0 8px var(--ember)}
+		.badge--moon{color:var(--paper-dim)}
+		.badge--moon .led{background:var(--paper-dim)}
+
+		.dest-card__body{padding:24px 24px 22px;display:flex;flex-direction:column;flex:1}
+		.dest-card__zh{font-family:var(--serif);font-size:1.5rem;font-weight:380;line-height:1.1}
+		.dest-card:nth-child(1) .dest-card__zh,
+		.dest-card:nth-child(6) .dest-card__zh{font-size:1.85rem}
+		.dest-card__en{font-family:var(--mono);font-size:.66rem;letter-spacing:.2em;text-transform:uppercase;color:var(--paper-dim);margin-top:6px}
+		.dest-card__desc{margin-top:14px;color:#cfc9ba;font-size:.95rem;font-weight:300;max-width:42ch}
+		.dest-card__meta{
+			margin-top:18px;
+			font-family:var(--mono);font-size:.68rem;letter-spacing:.05em;color:var(--paper-dim);
+			display:flex;flex-wrap:wrap;gap:6px 0;
+		}
+		.dest-card__meta span+span::before{content:"·";margin:0 9px;color:var(--line-2)}
+		.dest-card__foot{
+			margin-top:22px;padding-top:18px;border-top:1px solid var(--line);
+			display:flex;align-items:center;justify-content:space-between;
+		}
+		.tags{display:flex;gap:7px;flex-wrap:wrap}
+		.tag{
+			font-family:var(--mono);font-size:.62rem;letter-spacing:.06em;
+			padding:4px 9px;border:1px solid var(--line);border-radius:var(--radius-sm);color:var(--paper-dim);
+		}
+		.enter{
+			font-family:var(--mono);font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;color:var(--paper);
+			display:inline-flex;align-items:center;gap:.5em;white-space:nowrap;
+			opacity:.65;transition:.35s var(--ease);
+		}
+		.dest-card:hover .enter{opacity:1;color:var(--ember);gap:.9em}
+
+		/* ============================================================
+		   9. 出行须知 Provisions（浅色纸张区）
+		   ============================================================ */
+		.paper-zone{
+			position:relative;z-index:1;
+			background:var(--paper);
+			color:var(--ink-on-paper);
+		}
+		.paper-zone .eyebrow{color:#7a7363}
+		.paper-zone .eyebrow::before{background:var(--ember-deep)}
+		.paper-zone .section-head{border-bottom-color:rgba(22,33,28,.16)}
+		.paper-zone .section-head h2 em{color:var(--ember-deep)}
+		.paper-zone .section-head .aside{color:#7a7363}
+		.provisions{display:grid;grid-template-columns:repeat(2,1fr);gap:0 clamp(40px,6vw,90px)}
+		.prov{
+			display:grid;grid-template-columns:auto 1fr;gap:22px;
+			padding:30px 0;
+			border-bottom:1px solid rgba(22,33,28,.14);
+		}
+		.prov__no{font-family:var(--mono);font-size:.72rem;letter-spacing:.1em;color:var(--ember-deep);padding-top:6px}
+		.prov h3{font-family:var(--serif);font-size:1.4rem;font-weight:400;line-height:1.2}
+		.prov p{margin-top:8px;font-size:.96rem;color:#4c5249;max-width:40ch}
+		.paper-zone .foot-note{
+			margin-top:48px;font-family:var(--mono);font-size:.72rem;letter-spacing:.08em;color:#7a7363;
+			display:flex;align-items:center;gap:.7em;
+		}
+		.paper-zone .foot-note::before{content:"";width:30px;height:1px;background:var(--ember-deep)}
+
+		/* ============================================================
+		   10. 旅客手记 Dispatches
+		   ============================================================ */
+		.dispatch-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:clamp(20px,3vw,34px)}
+		.dispatch{
+			border:1px solid var(--line);border-radius:var(--radius);
+			background:linear-gradient(165deg,var(--ink-2),var(--ink));
+			padding:34px 32px;
+			position:relative;
+			transition:transform .5s var(--ease),border-color .5s;
+		}
+		.dispatch:nth-child(odd){transform:rotate(-.8deg)}
+		.dispatch:nth-child(even){transform:rotate(.8deg)}
+		.dispatch:hover{transform:rotate(0deg) translateY(-4px);border-color:var(--line-2)}
+		.dispatch__mark{font-family:var(--serif);font-size:3rem;line-height:.6;color:var(--ember);opacity:.5}
+		.dispatch blockquote{
+			font-family:var(--serif);font-style:italic;font-weight:360;
+			font-size:clamp(1.15rem,1.9vw,1.42rem);line-height:1.45;margin:14px 0 22px;
+			color:var(--paper);
+		}
+		.dispatch__by{font-family:var(--mono);font-size:.7rem;letter-spacing:.08em;color:var(--paper-dim);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+		.dispatch__by .from{color:var(--sea)}
+
+		/* ============================================================
+		   11. 页脚 Footer
+		   ============================================================ */
+		footer{position:relative;z-index:1;border-top:1px solid var(--line);background:var(--ink)}
+		.foot-cta{
+			display:grid;grid-template-columns:1.1fr .9fr;gap:clamp(30px,5vw,80px);
+			align-items:center;
+			padding-block:clamp(60px,8vw,100px);
+			border-bottom:1px solid var(--line);
+		}
+		.foot-cta h2{font-family:var(--serif);font-weight:330;font-size:clamp(1.9rem,4vw,3rem);line-height:1.05;letter-spacing:-.01em}
+		.foot-cta h2 em{font-style:italic;color:var(--ember)}
+		.foot-cta p{margin-top:16px;color:#cfc9ba;max-width:38ch}
+		.subscribe{display:flex;gap:10px;flex-wrap:wrap}
+		.subscribe label{display:block;font-family:var(--mono);font-size:.66rem;letter-spacing:.2em;text-transform:uppercase;color:var(--paper-dim);margin-bottom:12px}
+		.subscribe__field{display:flex;border:1px solid var(--line-2);border-radius:var(--radius-sm);overflow:hidden;flex:1;min-width:240px;transition:border-color .3s}
+		.subscribe__field:focus-within{border-color:var(--ember)}
+		.subscribe input{flex:1;background:none;border:none;color:var(--paper);padding:14px 18px;font-family:var(--mono);font-size:.8rem;letter-spacing:.04em}
+		.subscribe input::placeholder{color:var(--paper-dim)}
+		.subscribe input:focus{outline:none}
+		.subscribe button{background:var(--ember);color:var(--void);padding:0 22px;font-family:var(--mono);font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;transition:background .3s}
+		.subscribe button:hover{background:#ecb877}
+
+		.foot-cols{
+			display:grid;grid-template-columns:1.4fr repeat(3,1fr);gap:40px;
+			padding-block:clamp(48px,6vw,72px);
+		}
+		.foot-cols .brand{align-items:flex-start;flex-direction:column;gap:18px}
+		.foot-cols .brand p{color:var(--paper-dim);font-size:.9rem;max-width:32ch;margin-top:4px}
+		.foot-col h4{font-family:var(--mono);font-size:.66rem;letter-spacing:.2em;text-transform:uppercase;color:var(--paper-dim);margin-bottom:18px}
+		.foot-col a{display:block;padding:7px 0;font-size:.92rem;color:#cfc9ba;transition:color .3s,padding-left .3s}
+		.foot-col a:hover{color:var(--ember);padding-left:6px}
+		.foot-base{
+			border-top:1px solid var(--line);padding-block:26px;
+			display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;
+			font-family:var(--mono);font-size:.66rem;letter-spacing:.1em;color:var(--paper-dim);text-transform:uppercase;
+		}
+		.foot-base .accent{color:var(--sea)}
+
+		/* ============================================================
+		   12. 进场动效 + 可访问性
+		   ============================================================ */
+		.reveal{opacity:0;transform:translateY(26px);transition:opacity .9s var(--ease),transform .9s var(--ease)}
+		.reveal.in{opacity:1;transform:none}
+		.dest-card.reveal{transition-delay:calc(var(--i,0) * .07s)}
+
+		/* 场景内微动效 */
+		@keyframes rain{from{transform:translateY(-20px)}to{transform:translateY(40px)}}
+		@keyframes breathe{0%,100%{transform:scale(1);opacity:.9}50%{transform:scale(1.06);opacity:1}}
+		@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+		@keyframes glow{0%,100%{opacity:.25}50%{opacity:.5}}
+		.sc-rain{animation:rain 1.6s linear infinite}
+		.sc-breathe{transform-origin:center;animation:breathe 6s ease-in-out infinite}
+		.sc-bob{animation:bob 5s ease-in-out infinite}
+		.sc-glow{animation:glow 5s ease-in-out infinite}
+		.drift{animation:driftMove 16s ease-in-out infinite alternate}
+		@keyframes driftMove{to{transform:translate(14px,-18px)}}
+
+		/* 尊重减少动效偏好 */
+		@media (prefers-reduced-motion:reduce){
+			*{animation:none!important;transition-duration:.001ms!important;scroll-behavior:auto}
+			.reveal{opacity:1;transform:none}
+		}
+
+		/* ============================================================
+		   13. 响应式
+		   ============================================================ */
+		@media (max-width:1024px){
+			.hero__grid{grid-template-columns:1fr;gap:48px}
+			.ticket{max-width:440px}
+			.dest-card:nth-child(n){grid-column:span 3}
+			.dest-card:nth-child(1){grid-column:span 6}
+			.foot-cta{grid-template-columns:1fr;gap:32px}
+			.foot-cols{grid-template-columns:1fr 1fr;gap:36px}
+			.foot-cols .brand{grid-column:1 / -1}
+		}
+		@media (max-width:760px){
+			.utility .right span:first-child{display:none}
+			.nav-links,.nav-cta{display:none}
+			.burger{display:grid}
+			/* 移动端：全屏滑出导航，按内容层级重组而非压缩 */
+			.mobile-nav{
+				position:fixed;inset:0;z-index:45;
+				background:var(--void);
+				transform:translateY(-100%);
+				transition:transform .5s var(--ease);
+				display:flex;flex-direction:column;justify-content:center;
+				padding:clamp(24px,8vw,48px);
+				gap:6px;
+			}
+			body.menu-open{overflow:hidden}
+			body.menu-open .mobile-nav{transform:translateY(0)}
+			.mobile-nav a{
+				font-family:var(--serif);font-size:2.2rem;font-weight:340;
+				padding:14px 0;border-bottom:1px solid var(--line);
+				display:flex;align-items:baseline;justify-content:space-between;
+			}
+			.mobile-nav a .en{font-family:var(--mono);font-size:.66rem;letter-spacing:.2em;color:var(--paper-dim);text-transform:uppercase}
+			.mobile-nav .btn{margin-top:32px;justify-content:center}
+			.mobile-nav__head{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;height:72px;padding-inline:clamp(20px,5vw,68px)}
+
+			.section{padding-block:clamp(56px,14vw,80px)}
+			.dest-grid{grid-template-columns:1fr;gap:18px}
+			.dest-card:nth-child(n){grid-column:span 1}
+			.dest-card__media,.dest-card:nth-child(1) .dest-card__media,.dest-card:nth-child(6) .dest-card__media{aspect-ratio:16/10}
+			.provisions{grid-template-columns:1fr}
+			.dispatch-grid{grid-template-columns:1fr}
+			.foot-cols{grid-template-columns:1fr}
+			.compass__count{margin-left:0;width:100%}
+			.section-head .aside{text-align:left}
+		}
+		@media (max-width:420px){
+			.hero h1{font-size:clamp(2.5rem,12vw,3.4rem)}
+			.btn{width:100%;justify-content:center}
+			.hero__actions{flex-direction:column}
+		}
+	</style>
+</head>
+<body>
+	<!-- 全局装饰层 -->
+	<div class="aurora" aria-hidden="true"></div>
+	<div class="grain" aria-hidden="true"></div>
+
+	<!-- 顶部工具条：营造"夜间机构"的真实感 -->
+	<div class="utility">
+		<div class="wrap">
+			<div><span class="dot">●</span>&nbsp; OPEN AFTER DARK · 仅在夜间营业</div>
+			<div class="right">
+				<span>月相 上弦</span>
+				<span>本地时间 03:00 · 宜入梦</span>
+			</div>
+		</div>
+	</div>
+
+	<!-- 顶部导航 -->
+	<header id="site-header">
+		<div class="wrap">
+			<nav class="nav" aria-label="主导航">
+				<a class="brand" href="#top" aria-label="REVERIE 梦境旅行社 首页">
+					<span class="seal" aria-hidden="true">R</span>
+					<span>
+						<span class="name">REVERIE</span>
+						<span class="sub">梦境旅行社 · Oneiric Travel</span>
+					</span>
+				</a>
+
+				<div class="nav-links">
+					<a href="#atlas" aria-current="page">名录<span class="en">Atlas</span></a>
+					<a href="#compass">情绪<span class="en">Compass</span></a>
+					<a href="#provisions">须知<span class="en">Provisions</span></a>
+					<a href="#dispatches">手记<span class="en">Dispatches</span></a>
+				</div>
+
+				<a class="btn btn--primary btn--sm nav-cta" href="#depart">今夜启程 <span class="arrow">→</span></a>
+
+				<button class="burger" id="burger" aria-label="打开菜单" aria-expanded="false" aria-controls="mobile-nav"><span></span></button>
+			</nav>
+		</div>
+	</header>
+
+	<!-- 移动端全屏导航 -->
+	<div class="mobile-nav" id="mobile-nav" aria-label="移动端导航">
+		<div class="mobile-nav__head wrap" style="padding-inline:clamp(20px,5vw,68px)">
+			<span class="brand"><span class="seal" aria-hidden="true">R</span><span class="name">REVERIE</span></span>
+		</div>
+		<a href="#atlas">目的地名录<span class="en">Atlas</span></a>
+		<a href="#compass">情绪指南针<span class="en">Compass</span></a>
+		<a href="#provisions">出行须知<span class="en">Provisions</span></a>
+		<a href="#dispatches">旅客手记<span class="en">Dispatches</span></a>
+		<a class="btn btn--primary" href="#depart">今夜启程 <span class="arrow">→</span></a>
+	</div>
+
+	<main id="top">
+		<!-- ========== 首屏 Hero ========== -->
+		<section class="hero">
+			<div class="hero__decor" aria-hidden="true">
+				<div class="ring drift"></div>
+			</div>
+			<div class="wrap">
+				<div class="hero__grid">
+					<div>
+						<span class="eyebrow hero__eyebrow reveal">Bureau of Oneiric Travel · Est. in a dream</span>
+						<h1 class="reveal">
+							<span class="ln">今夜，去一个</span>
+							<span class="ln"><em>醒着</em>到不了的地方。</span>
+						</h1>
+						<p class="hero__lead reveal">我们为清醒的人策划梦里的远行。挑一条路线，关灯，闭上眼——剩下的，交给夜班的我们。所有目的地都不在地图上，但确实可以抵达。</p>
+						<div class="hero__actions reveal">
+							<a class="btn btn--primary" href="#atlas">查看今夜名录 <span class="arrow">→</span></a>
+							<a class="btn btn--ghost" href="#provisions">出行须知</a>
+						</div>
+					</div>
+
+					<!-- 右侧：今晚推荐路线票据 -->
+					<aside class="ticket reveal" aria-label="今晚推荐路线">
+						<div class="ticket__top">
+							<div>
+								<div class="ticket__no">今晚推荐 · TONIGHT'S PICK</div>
+								<div class="ticket__title">午夜<em>植物园</em></div>
+							</div>
+							<div class="ticket__moon" aria-hidden="true">☾</div>
+						</div>
+						<div class="ticket__rows">
+							<div class="ticket__row"><span>路线编号</span><span>N°04</span></div>
+							<div class="ticket__row"><span>发车</span><span>子夜 00:00</span></div>
+							<div class="ticket__row"><span>时长</span><span>至黎明</span></div>
+							<div class="ticket__row"><span>入梦指数</span><span>87 / 良好</span></div>
+						</div>
+						<div class="ticket__stamp">
+							<span class="ticket__no">车票以一个晚安结算</span>
+							<span class="ticket__seal">仅满月开放</span>
+						</div>
+					</aside>
+				</div>
+			</div>
+		</section>
+
+		<!-- ========== 出发滚动条 ========== -->
+		<div class="ticker" aria-hidden="true">
+			<div class="ticker__track">
+				<div class="ticker__group">
+					<span>今夜可启程</span><span>月相 上弦</span><span>入梦指数 87</span><span>推荐路线 N°04 午夜植物园</span><span>候补 2 席</span><span>车票以一个晚安结算</span>
+				</div>
+				<div class="ticker__group">
+					<span>今夜可启程</span><span>月相 上弦</span><span>入梦指数 87</span><span>推荐路线 N°04 午夜植物园</span><span>候补 2 席</span><span>车票以一个晚安结算</span>
+				</div>
+			</div>
+		</div>
+
+		<!-- ========== 情绪指南针（筛选器） ========== -->
+		<section class="section" id="compass">
+			<div class="wrap">
+				<div class="section-head">
+					<h2 class="reveal">先告诉我们，<br>你今晚想<em>成为</em>什么样的人。</h2>
+					<p class="aside reveal">情绪指南针 / Mood Compass<br>我们按你今夜的心绪，挑选合适的目的地。</p>
+				</div>
+				<div class="compass__bar reveal" role="group" aria-label="按情绪筛选目的地">
+					<div class="chips" id="chips">
+						<button class="chip" data-mood="all" aria-pressed="true">全部 <span class="en">All</span></button>
+						<button class="chip" data-mood="静谧" aria-pressed="false">静谧 <span class="en">Stillness</span></button>
+						<button class="chip" data-mood="怀旧" aria-pressed="false">怀旧 <span class="en">Nostalgia</span></button>
+						<button class="chip" data-mood="雀跃" aria-pressed="false">雀跃 <span class="en">Wonder</span></button>
+						<button class="chip" data-mood="好奇" aria-pressed="false">好奇 <span class="en">Curiosity</span></button>
+						<button class="chip" data-mood="眩惑" aria-pressed="false">眩惑 <span class="en">Vertigo</span></button>
+					</div>
+					<p class="compass__count" id="count" aria-live="polite">为你找到 <b>6</b> 条路线</p>
+				</div>
+			</div>
+		</section>
+
+		<!-- ========== 目的地名录 ========== -->
+		<section class="section" id="atlas" style="padding-top:0">
+			<div class="wrap">
+				<div class="section-head">
+					<h2 class="reveal">梦境<em>名录</em><br>第 III 卷 · 今夜在册</h2>
+					<p class="aside reveal">Atlas of Destinations<br>每一条路线都经过一位失眠者亲自踏勘。</p>
+				</div>
+
+				<div class="dest-grid" id="grid">
+
+					<!-- N°01 月球海岸散步 -->
+					<article class="dest-card reveal" data-moods="静谧 疗愈" style="--i:0">
+						<div class="dest-card__media">
+							<span class="dest-card__no">N°01</span>
+							<span class="badge badge--open"><span class="led"></span>今晚开放</span>
+							<div class="scene" aria-hidden="true">
+								<svg viewBox="0 0 480 270" preserveAspectRatio="xMidYMid slice">
+									<circle class="sc-glow" cx="372" cy="84" r="74" fill="var(--paper)" opacity=".12"/>
+									<circle cx="372" cy="84" r="44" fill="var(--paper)" opacity=".92"/>
+									<circle cx="356" cy="74" r="44" fill="var(--ink)" opacity=".22"/>
+									<g fill="var(--paper)" opacity=".55"><circle cx="70" cy="60" r="1.6"/><circle cx="140" cy="40" r="1.2"/><circle cx="220" cy="90" r="1.4"/><circle cx="110" cy="120" r="1.2"/><circle cx="40" cy="150" r="1.3"/></g>
+									<line x1="0" y1="196" x2="480" y2="196" stroke="var(--paper)" stroke-opacity=".28"/>
+									<line x1="372" y1="196" x2="372" y2="270" stroke="var(--paper)" stroke-opacity=".14" stroke-dasharray="3 6"/>
+									<g fill="var(--ember)" opacity=".7"><circle cx="60" cy="224" r="1.6"/><circle cx="120" cy="232" r="1.6"/><circle cx="190" cy="226" r="1.6"/><circle cx="260" cy="234" r="1.6"/><circle cx="330" cy="228" r="1.6"/><circle cx="410" cy="234" r="1.6"/></g>
+								</svg>
+							</div>
+						</div>
+						<div class="dest-card__body">
+							<h3 class="dest-card__zh">月球海岸散步</h3>
+							<p class="dest-card__en">The Lunar Shore</p>
+							<p class="dest-card__desc">潮水退去后只剩银色的尘。赤脚走过一片从不会打湿的海，脚印会在你回头前轻轻合拢。</p>
+							<p class="dest-card__meta"><span>时长 约一夜</span><span>强度 轻</span><span>天气 无风的银灰</span></p>
+							<div class="dest-card__foot">
+								<div class="tags"><span class="tag">静谧</span><span class="tag">疗愈</span></div>
+								<span class="enter">进入梦境 <span aria-hidden="true">→</span></span>
+							</div>
+						</div>
+					</article>
+
+					<!-- N°02 会下雨的图书馆 -->
+					<article class="dest-card reveal" data-moods="怀旧 沉思" style="--i:1">
+						<div class="dest-card__media">
+							<span class="dest-card__no">N°02</span>
+							<span class="badge badge--open"><span class="led"></span>今晚开放</span>
+							<div class="scene" aria-hidden="true">
+								<svg viewBox="0 0 480 270" preserveAspectRatio="xMidYMid slice">
+									<g stroke="var(--paper)" stroke-opacity=".18" stroke-width="2">
+										<line x1="40" y1="120" x2="40" y2="270"/><line x1="64" y1="100" x2="64" y2="270"/><line x1="88" y1="130" x2="88" y2="270"/>
+										<line x1="180" y1="110" x2="180" y2="270"/><line x1="204" y1="138" x2="204" y2="270"/><line x1="228" y1="118" x2="228" y2="270"/>
+										<line x1="360" y1="124" x2="360" y2="270"/><line x1="384" y1="104" x2="384" y2="270"/><line x1="408" y1="132" x2="408" y2="270"/>
+									</g>
+									<g class="sc-rain" stroke="var(--sea)" stroke-opacity=".55" stroke-width="1.4">
+										<line x1="120" y1="0" x2="112" y2="34"/><line x1="170" y1="-10" x2="162" y2="24"/><line x1="250" y1="0" x2="242" y2="34"/><line x1="300" y1="-12" x2="292" y2="22"/><line x1="340" y1="-4" x2="332" y2="30"/><line x1="80" y1="-8" x2="72" y2="26"/><line x1="420" y1="0" x2="412" y2="34"/>
+									</g>
+								</svg>
+							</div>
+						</div>
+						<div class="dest-card__body">
+							<h3 class="dest-card__zh">会下雨的图书馆</h3>
+							<p class="dest-card__en">The Raining Library</p>
+							<p class="dest-card__desc">雨落在书脊之间。每翻开一页，就会下起你当年读它时的那场雨——记得带一本没读完的书。</p>
+							<p class="dest-card__meta"><span>时长 半夜</span><span>强度 中</span><span>天气 室内细雨</span></p>
+							<div class="dest-card__foot">
+								<div class="tags"><span class="tag">怀旧</span><span class="tag">沉思</span></div>
+								<span class="enter">进入梦境 <span aria-hidden="true">→</span></span>
+							</div>
+						</div>
+					</article>
+
+					<!-- N°03 漂浮温室列车 -->
+					<article class="dest-card reveal" data-moods="雀跃 疗愈" style="--i:2">
+						<div class="dest-card__media">
+							<span class="dest-card__no">N°03</span>
+							<span class="badge badge--wait"><span class="led"></span>候补名单</span>
+							<div class="scene" aria-hidden="true">
+								<svg viewBox="0 0 480 270" preserveAspectRatio="xMidYMid slice">
+									<line x1="0" y1="186" x2="480" y2="186" stroke="var(--paper)" stroke-opacity=".22"/>
+									<g fill="none" stroke="var(--paper)" stroke-opacity=".3" stroke-width="1.6">
+										<path d="M40 186 V120 a26 26 0 0 1 52 0 V186"/>
+										<path d="M120 186 V120 a26 26 0 0 1 52 0 V186"/>
+										<path d="M200 186 V120 a26 26 0 0 1 52 0 V186"/>
+										<path d="M280 186 V120 a26 26 0 0 1 52 0 V186"/>
+										<path d="M360 186 V120 a26 26 0 0 1 52 0 V186"/>
+									</g>
+									<g class="sc-bob" fill="var(--sea)" opacity=".75"><circle cx="150" cy="70" r="3"/><circle cx="300" cy="50" r="2.4"/><circle cx="380" cy="86" r="2.8"/><circle cx="90" cy="54" r="2.2"/></g>
+									<g fill="var(--ember)" opacity=".55"><circle cx="66" cy="210" r="9"/><circle cx="226" cy="210" r="9"/><circle cx="386" cy="210" r="9"/></g>
+								</svg>
+							</div>
+						</div>
+						<div class="dest-card__body">
+							<h3 class="dest-card__zh">漂浮温室列车</h3>
+							<p class="dest-card__en">The Glasshouse Express</p>
+							<p class="dest-card__desc">一列由玻璃温室连成的夜车，在云层之上缓慢穿过整座花季。每节车厢都是另一个季节。</p>
+							<p class="dest-card__meta"><span>时长 约三站</span><span>强度 轻</span><span>天气 云上微光</span></p>
+							<div class="dest-card__foot">
+								<div class="tags"><span class="tag">雀跃</span><span class="tag">疗愈</span></div>
+								<span class="enter">加入候补 <span aria-hidden="true">→</span></span>
+							</div>
+						</div>
+					</article>
+
+					<!-- N°04 午夜植物园 -->
+					<article class="dest-card reveal" data-moods="好奇 静谧" style="--i:3">
+						<div class="dest-card__media">
+							<span class="dest-card__no">N°04</span>
+							<span class="badge badge--moon"><span class="led"></span>仅满月开放</span>
+							<div class="scene" aria-hidden="true">
+								<svg viewBox="0 0 480 270" preserveAspectRatio="xMidYMid slice">
+									<g class="sc-breathe" fill="none" stroke="var(--ember)" stroke-opacity=".5" stroke-width="1.6" transform="translate(240 138)">
+										<ellipse rx="14" ry="58"/><ellipse rx="14" ry="58" transform="rotate(45)"/><ellipse rx="14" ry="58" transform="rotate(90)"/><ellipse rx="14" ry="58" transform="rotate(135)"/>
+										<ellipse rx="9" ry="34" stroke="var(--sea)" stroke-opacity=".6" transform="rotate(22)"/><ellipse rx="9" ry="34" stroke="var(--sea)" stroke-opacity=".6" transform="rotate(112)"/>
+									</g>
+									<circle cx="240" cy="138" r="7" fill="var(--ember)"/>
+									<g fill="var(--paper)" opacity=".6"><circle cx="80" cy="60" r="1.8"/><circle cx="400" cy="80" r="1.8"/><circle cx="120" cy="210" r="1.5"/><circle cx="360" cy="200" r="1.5"/><circle cx="60" cy="150" r="1.4"/><circle cx="420" cy="170" r="1.4"/></g>
+								</svg>
+							</div>
+						</div>
+						<div class="dest-card__body">
+							<h3 class="dest-card__zh">午夜植物园</h3>
+							<p class="dest-card__en">Midnight Botanica</p>
+							<p class="dest-card__desc">子夜十二点，花朵开始低声说话——只对当晚唯一的访客。请不要替它们回答，听着就好。</p>
+							<p class="dest-card__meta"><span>时长 至黎明</span><span>强度 中</span><span>天气 温热潮湿</span></p>
+							<div class="dest-card__foot">
+								<div class="tags"><span class="tag">好奇</span><span class="tag">静谧</span></div>
+								<span class="enter">进入梦境 <span aria-hidden="true">→</span></span>
+							</div>
+						</div>
+					</article>
+
+					<!-- N°05 倒置城市 -->
+					<article class="dest-card reveal" data-moods="眩惑 雀跃" style="--i:4">
+						<div class="dest-card__media">
+							<span class="dest-card__no">N°05</span>
+							<span class="badge badge--wait"><span class="led"></span>名额紧张</span>
+							<div class="scene" aria-hidden="true">
+								<svg viewBox="0 0 480 270" preserveAspectRatio="xMidYMid slice">
+									<line x1="0" y1="60" x2="480" y2="60" stroke="var(--paper)" stroke-opacity=".22"/>
+									<g fill="var(--paper)" fill-opacity=".16">
+										<rect x="40" y="60" width="34" height="120"/><rect x="86" y="60" width="26" height="86"/><rect x="124" y="60" width="40" height="150"/><rect x="176" y="60" width="24" height="70"/>
+										<rect x="280" y="60" width="36" height="132"/><rect x="328" y="60" width="26" height="92"/><rect x="366" y="60" width="42" height="158"/><rect x="420" y="60" width="24" height="78"/>
+									</g>
+									<g fill="var(--ember)" opacity=".7"><rect x="50" y="80" width="5" height="5"/><rect x="138" y="100" width="5" height="5"/><rect x="378" y="92" width="5" height="5"/></g>
+									<g fill="var(--sea)" opacity=".7"><circle cx="120" cy="232" r="1.8"/><circle cx="240" cy="244" r="1.8"/><circle cx="330" cy="230" r="1.8"/><circle cx="60" cy="240" r="1.5"/><circle cx="420" cy="238" r="1.5"/></g>
+								</svg>
+							</div>
+						</div>
+						<div class="dest-card__body">
+							<h3 class="dest-card__zh">倒置城市</h3>
+							<p class="dest-card__en">The Inverted City</p>
+							<p class="dest-card__desc">天空在脚下流动，街灯像星座一样从深处缓缓升起。请扶好栏杆，这里的重力只是建议。</p>
+							<p class="dest-card__meta"><span>时长 一整夜</span><span>强度 沉</span><span>天气 倒悬的雨</span></p>
+							<div class="dest-card__foot">
+								<div class="tags"><span class="tag">眩惑</span><span class="tag">雀跃</span></div>
+								<span class="enter">加入候补 <span aria-hidden="true">→</span></span>
+							</div>
+						</div>
+					</article>
+
+					<!-- N°06 遗失物招领海 -->
+					<article class="dest-card reveal" data-moods="怀旧 沉思" style="--i:5">
+						<div class="dest-card__media">
+							<span class="dest-card__no">N°06</span>
+							<span class="badge badge--open"><span class="led"></span>今晚开放</span>
+							<div class="scene" aria-hidden="true">
+								<svg viewBox="0 0 480 270" preserveAspectRatio="xMidYMid slice">
+									<g class="sc-bob" opacity=".8"><rect x="120" y="58" width="12" height="12" fill="none" stroke="var(--ember)" stroke-opacity=".7"/><circle cx="260" cy="46" r="7" fill="none" stroke="var(--paper)" stroke-opacity=".5"/><path d="M350 64 l10 -16 l10 16 z" fill="none" stroke="var(--sea)" stroke-opacity=".7"/></g>
+									<g fill="none" stroke="var(--paper)" stroke-opacity=".24" stroke-width="1.6">
+										<path d="M0 150 C 80 130, 160 170, 240 150 S 400 130, 480 150"/>
+										<path d="M0 188 C 80 168, 160 208, 240 188 S 400 168, 480 188" stroke-opacity=".18"/>
+										<path d="M0 226 C 80 206, 160 246, 240 226 S 400 206, 480 226" stroke-opacity=".12"/>
+									</g>
+									<g fill="var(--paper)" opacity=".45"><circle cx="70" cy="40" r="1.4"/><circle cx="420" cy="38" r="1.4"/><circle cx="200" cy="30" r="1.2"/></g>
+								</svg>
+							</div>
+						</div>
+						<div class="dest-card__body">
+							<h3 class="dest-card__zh">遗失物招领海</h3>
+							<p class="dest-card__en">The Sea of Lost Things</p>
+							<p class="dest-card__desc">你弄丢过的一切都漂在这片海面上，等你认领，或只是远远看一眼。多数人选择后者。</p>
+							<p class="dest-card__meta"><span>时长 随潮汐</span><span>强度 沉</span><span>天气 薄雾</span></p>
+							<div class="dest-card__foot">
+								<div class="tags"><span class="tag">怀旧</span><span class="tag">沉思</span></div>
+								<span class="enter">进入梦境 <span aria-hidden="true">→</span></span>
+							</div>
+						</div>
+					</article>
+
+				</div>
+			</div>
+		</section>
+
+		<!-- ========== 出行须知（浅色纸张区） ========== -->
+		<section class="section paper-zone" id="provisions">
+			<div class="wrap">
+				<div class="section-head">
+					<h2 class="reveal">出行<em>须知</em><br>请于入睡前阅毕</h2>
+					<p class="aside reveal">Provisions Before Departure<br>梦境旅行社不对未读条款者的迷路负责。</p>
+				</div>
+				<div class="provisions">
+					<div class="prov reveal">
+						<span class="prov__no">N°01</span>
+						<div>
+							<h3>抵达时间</h3>
+							<p>请在入睡前 11 分钟抵达登记处，即闭眼后的第三次走神。早到者可在候梦厅取一杯温牛奶。</p>
+						</div>
+					</div>
+					<div class="prov reveal">
+						<span class="prov__no">N°02</span>
+						<div>
+							<h3>随身行李</h3>
+							<p>仅可携带一段旋律或一种气味。其余物品，包括你的名字与年龄，请在清醒世界寄存。</p>
+						</div>
+					</div>
+					<div class="prov reveal">
+						<span class="prov__no">N°03</span>
+						<div>
+							<h3>关于白色的门</h3>
+							<p>梦中如遇一扇白色的门，请勿独自推开——那是返程的检票口，时辰未到，它会一直等你。</p>
+						</div>
+					</div>
+					<div class="prov reveal">
+						<span class="prov__no">N°04</span>
+						<div>
+							<h3>情绪退换</h3>
+							<p>行程中产生的所有情绪均为正品，醒来后可全额带走。眼泪不计入行李重量。</p>
+						</div>
+					</div>
+				</div>
+				<p class="foot-note">所有目的地均不存在于任何地图，但确实可以抵达。</p>
+			</div>
+		</section>
+
+		<!-- ========== 旅客手记 ========== -->
+		<section class="section" id="dispatches">
+			<div class="wrap">
+				<div class="section-head">
+					<h2 class="reveal">旅客<em>手记</em><br>寄自各自的凌晨</h2>
+					<p class="aside reveal">Dispatches from Travellers<br>以下手记于醒来后第一时间写下，未经修饰。</p>
+				</div>
+				<div class="dispatch-grid">
+					<figure class="dispatch reveal">
+						<div class="dispatch__mark" aria-hidden="true">"</div>
+						<blockquote>在会下雨的图书馆里，我重读了一封从没写完的信。醒来时枕头是干的，可我清楚地知道，那里下过雨。</blockquote>
+						<figcaption class="dispatch__by"><span>旅客 №2,041</span><span class="from">寄自一个周二的凌晨三点</span></figcaption>
+					</figure>
+					<figure class="dispatch reveal">
+						<div class="dispatch__mark" aria-hidden="true">"</div>
+						<blockquote>我在倒置城市丢了恐高症，至今没找回来。现在我站在阳台上，只觉得脚下的城市很想念我。</blockquote>
+						<figcaption class="dispatch__by"><span>旅客 №888</span><span class="from">寄自连续第七个满月之夜</span></figcaption>
+					</figure>
+				</div>
+			</div>
+		</section>
+	</main>
+
+	<!-- ========== 页脚 ========== -->
+	<footer id="depart">
+		<div class="wrap">
+			<div class="foot-cta">
+				<div class="reveal">
+					<h2>把明晚的<em>航班表</em><br>寄到你的枕边。</h2>
+					<p>每晚熄灯前，我们会悄悄送来一份只属于你的夜航时刻表。退订只需在梦里说一声晚安。</p>
+				</div>
+				<form class="subscribe reveal" onsubmit="return false">
+					<div style="width:100%">
+						<label for="email">订阅夜航表 · Nightly Timetable</label>
+						<div style="display:flex;gap:10px;flex-wrap:wrap">
+							<div class="subscribe__field">
+								<input id="email" type="email" placeholder="留下一个醒着的邮箱地址" autocomplete="email" />
+							</div>
+							<button type="submit">寄到枕边 →</button>
+						</div>
+					</div>
+				</form>
+			</div>
+
+			<div class="foot-cols">
+				<div class="brand">
+					<span style="display:flex;align-items:center;gap:14px">
+						<span class="seal" aria-hidden="true">R</span>
+						<span><span class="name" style="font-family:var(--serif);font-size:1.3rem;letter-spacing:.16em">REVERIE</span></span>
+					</span>
+					<p>梦境旅行社 · Bureau of Oneiric Travel。仅在夜间营业，为清醒的人策划梦里的远行。</p>
+				</div>
+				<div class="foot-col">
+					<h4>名录 / Atlas</h4>
+					<a href="#atlas">月球海岸散步</a>
+					<a href="#atlas">会下雨的图书馆</a>
+					<a href="#atlas">漂浮温室列车</a>
+					<a href="#atlas">午夜植物园</a>
+				</div>
+				<div class="foot-col">
+					<h4>机构 / Bureau</h4>
+					<a href="#provisions">出行须知</a>
+					<a href="#compass">情绪指南针</a>
+					<a href="#dispatches">旅客手记</a>
+					<a href="#depart">夜航时刻表</a>
+				</div>
+				<div class="foot-col">
+					<h4>条款 / Fine Print</h4>
+					<a href="#">退梦政策</a>
+					<a href="#">关于白色的门</a>
+					<a href="#">失物招领</a>
+					<a href="#">联系夜班值守</a>
+				</div>
+			</div>
+
+			<div class="foot-base">
+				<span>© 在某个梦里 · REVERIE 梦境旅行社</span>
+				<span class="accent">所有目的地不在地图上，但确实可以抵达</span>
+				<span>OPEN AFTER DARK · 仅夜间营业</span>
+			</div>
+		</div>
+	</footer>
+
+	<script>
+		/* ============================================================
+		   交互脚本：纯原生，无依赖
+		   ============================================================ */
+		(function () {
+			'use strict';
+			var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+			/* ---- 1. 导航滚动态 ---- */
+			var header = document.getElementById('site-header');
+			var onScroll = function () {
+				header.classList.toggle('scrolled', window.scrollY > 20);
+			};
+			window.addEventListener('scroll', onScroll, { passive: true });
+			onScroll();
+
+			/* ---- 2. 移动端菜单开合 ---- */
+			var burger = document.getElementById('burger');
+			var toggleMenu = function (open) {
+				var willOpen = open !== undefined ? open : !document.body.classList.contains('menu-open');
+				document.body.classList.toggle('menu-open', willOpen);
+				burger.setAttribute('aria-expanded', String(willOpen));
+				burger.setAttribute('aria-label', willOpen ? '关闭菜单' : '打开菜单');
+			};
+			burger.addEventListener('click', function () { toggleMenu(); });
+			document.querySelectorAll('.mobile-nav a').forEach(function (a) {
+				a.addEventListener('click', function () { toggleMenu(false); });
+			});
+
+			/* ---- 3. 情绪指南针：按心绪筛选目的地 ---- */
+			var chips = document.getElementById('chips');
+			var cards = Array.prototype.slice.call(document.querySelectorAll('#grid .dest-card'));
+			var countEl = document.getElementById('count');
+
+			chips.addEventListener('click', function (e) {
+				var btn = e.target.closest('.chip');
+				if (!btn) return;
+				// 单选互斥
+				chips.querySelectorAll('.chip').forEach(function (c) {
+					c.setAttribute('aria-pressed', String(c === btn));
+				});
+				var mood = btn.getAttribute('data-mood');
+				var n = 0;
+				cards.forEach(function (card) {
+					var match = mood === 'all' || card.getAttribute('data-moods').indexOf(mood) !== -1;
+					card.classList.toggle('is-dim', !match);
+					if (match) n++;
+				});
+				countEl.innerHTML = mood === 'all'
+					? '为你找到 <b>' + n + '</b> 条路线'
+					: '与「' + mood + '」相宜的，有 <b>' + n + '</b> 条';
+			});
+
+			/* ---- 4. 进场显现（IntersectionObserver） ---- */
+			var revealEls = document.querySelectorAll('.reveal');
+			if (reduce || !('IntersectionObserver' in window)) {
+				revealEls.forEach(function (el) { el.classList.add('in'); });
+			} else {
+				var io = new IntersectionObserver(function (entries) {
+					entries.forEach(function (en) {
+						if (en.isIntersecting) {
+							en.target.classList.add('in');
+							io.unobserve(en.target);
+						}
+					});
+				}, { threshold: 0.12, rootMargin: '0px 0px -8% 0px' });
+				revealEls.forEach(function (el) { io.observe(el); });
+			}
+
+			/* ---- 5. 首屏尘埃漂浮（轻量、可降级） ---- */
+			if (!reduce) {
+				var decor = document.querySelector('.hero__decor');
+				if (decor) {
+					for (var i = 0; i < 16; i++) {
+						var d = document.createElement('span');
+						d.className = 'dust drift';
+						d.style.left = (8 + (i * 6.1) % 88) + '%';
+						d.style.top = (10 + (i * 13.3) % 80) + '%';
+						d.style.opacity = (0.2 + (i % 4) * 0.12).toFixed(2);
+						d.style.animationDuration = (12 + (i % 6) * 2.4) + 's';
+						d.style.animationDelay = '-' + (i * 0.8) + 's';
+						decor.appendChild(d);
+					}
+				}
+			}
+		})();
+	</script>
+</body>
+</html>

@@ -1,0 +1,427 @@
+{% extends 'base_templates/base.html' %}
+{% load static %}
+
+{% block title %}AI 智能客服 - 家电之选{% endblock %}
+
+{% block extrastyle %}
+<link rel="stylesheet" href="{% static 'css/ai-chat.css' %}">
+{% endblock %}
+
+{% block extrahead_script %}
+<script>
+// Inline markdown parser fallback (will be overridden if marked.js loaded)
+if (typeof marked === 'undefined') {
+    var marked = {
+        setOptions: function() {},
+        parse: function(text) {
+            if (!text) return '';
+            var html = text
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/\n\n/g, '</p><p>')
+                .replace(/\n/g, '<br>')
+                .replace(/### (.*?)(?:\n|$)/g, '<h3>$1</h3>')
+                .replace(/## (.*?)(?:\n|$)/g, '<h2>$1</h2>')
+                .replace(/# (.*?)(?:\n|$)/g, '<h1>$1</h1>')
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                .replace(/\*(.*?)\*/g, '<em>$1</em>')
+                .replace(/`([^`]+)`/g, '<code>$1</code>')
+                .replace(/^- (.*)/gm, '<li>$1</li>')
+                .replace(/(<li>.*<\/li>)/s, '<ul>$1</ul>')
+                .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank">$1</a>');
+            return '<p>' + html + '</p>';
+        }
+    };
+}
+</script>
+{% endblock %}
+
+{% block container %}
+<div id="ai-chat-app" class="ai-chat-container">
+    <div class="ai-chat-layout">
+        {# 左侧会话列表 #}
+        <aside class="ai-chat-sidebar" v-cloak>
+            <div class="sidebar-header">
+                <button class="button is-primary is-fullwidth" @click="newSession">
+                    <span class="icon"><i class="mdi mdi-plus"></i></span>
+                    <span>新建会话</span>
+                </button>
+            </div>
+            <div class="sidebar-body">
+                <div class="sidebar-title has-text-grey is-size-7 mb-2">会话记录</div>
+                <div class="session-list">
+                    <div v-for="session in sessions" :key="session.id"
+                         class="session-item"
+                         :class="{ 'is-active': currentSessionId === session.id }"
+                         @click="loadSession(session.id)">
+                        <div class="session-item-content">
+                            <span class="session-title">{$ session.title $}</span>
+                            <span class="session-time is-size-7 has-text-grey-light">{$ session.update_time $}</span>
+                        </div>
+                        <button class="delete is-small session-delete"
+                                @click.stop="deleteSession(session.id)"></button>
+                    </div>
+                    <div v-if="sessions.length === 0" class="has-text-centered has-text-grey-light p-4">
+                        暂无会话记录
+                    </div>
+                </div>
+            </div>
+            <div class="sidebar-footer">
+                <div class="ai-status">
+                    <span class="status-dot" :class="statusClass"></span>
+                    <span class="is-size-7 has-text-grey">{$ statusText $}</span>
+                </div>
+            </div>
+        </aside>
+
+        {# 主聊天区 #}
+        <main class="ai-chat-main" v-cloak>
+            <div class="chat-header">
+                <div class="is-flex is-align-items-center">
+                    <span class="icon has-text-primary"><i class="mdi mdi-robot"></i></span>
+                    <span class="has-text-weight-semibold ml-2">AI 智能客服</span>
+                    <span class="tag is-light ml-3 is-size-7" v-if="currentModel">{$ currentModel $}</span>
+                </div>
+            </div>
+
+            {# 消息区域 #}
+            <div class="chat-messages" ref="messagesContainer">
+                <div v-if="messages.length === 0 && !isStreaming" class="chat-welcome">
+                    <div class="welcome-icon">
+                        <span class="icon is-large has-text-primary">
+                            <i class="mdi mdi-robot mdi-48px"></i>
+                        </span>
+                    </div>
+                    <h2 class="is-size-5 has-text-weight-semibold mb-2">欢迎使用 AI 智能客服</h2>
+                    <p class="has-text-grey mb-4">我可以帮您解答商品问题、推荐合适产品</p>
+                    <div class="quick-actions">
+                        <button class="button is-light is-small" @click="sendQuick('推荐一款高性价比的手机')">推荐高性价比手机</button>
+                        <button class="button is-light is-small" @click="sendQuick('有什么适合家用的电饭煲？')">推荐家用电饭煲</button>
+                        <button class="button is-light is-small" @click="sendQuick('我想买一台笔记本电脑')">推荐笔记本电脑</button>
+                        <button class="button is-light is-small" @click="sendQuick('耳机推荐')">耳机推荐</button>
+                    </div>
+                </div>
+
+                <div v-for="(msg, index) in messages" :key="index"
+                     class="message-item"
+                     :class="'message-' + msg.role">
+                    <div class="message-avatar">
+                        <span v-if="msg.role === 'user'" class="icon"><i class="mdi mdi-account-circle"></i></span>
+                        <span v-else class="icon has-text-primary"><i class="mdi mdi-robot"></i></span>
+                    </div>
+                    <div class="message-body">
+                        <div class="message-content markdown-body" v-html="renderMarkdown(msg.content)"></div>
+                        <div class="message-time is-size-7 has-text-grey-light">{$ msg.time $}</div>
+                    </div>
+                </div>
+
+                <div v-if="isStreaming" class="message-item message-assistant">
+                    <div class="message-avatar">
+                        <span class="icon has-text-primary"><i class="mdi mdi-robot"></i></span>
+                    </div>
+                    <div class="message-body">
+                        <div class="message-content markdown-body" v-html="renderMarkdown(streamContent)"></div>
+                        <div class="streaming-indicator">
+                            <span class="is-size-7 has-text-grey">正在生成中...</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div ref="messagesEnd"></div>
+            </div>
+
+            {# 输入区域 #}
+            <div class="chat-input">
+                <div class="field has-addons">
+                    <div class="control is-expanded">
+                        <textarea class="textarea"
+                                  v-model="inputMessage"
+                                  @keydown.enter.exact.prevent="sendMessage"
+                                  placeholder="输入您的问题，Enter 发送，Shift+Enter 换行"
+                                  rows="2"
+                                  :disabled="isStreaming"></textarea>
+                    </div>
+                    <div class="control">
+                        <button class="button is-primary"
+                                @click="sendMessage"
+                                :disabled="isStreaming || !inputMessage.trim()"
+                                style="height: 100%">
+                            <span v-if="!isStreaming" class="icon"><i class="mdi mdi-send"></i></span>
+                            <span v-else class="icon"><i class="mdi mdi-loading mdi-spin"></i></span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+{% endblock %}
+
+{% block vue %}
+<script>
+var aiChatApp = new Vue({
+    el: '#ai-chat-app',
+    delimiters: ['{$', '$}'],
+    data: {
+        sessions: [],
+        currentSessionId: null,
+        messages: [],
+        inputMessage: '',
+        isStreaming: false,
+        streamContent: '',
+        statusText: '检查中...',
+        statusClass: 'status-checking',
+        currentModel: '',
+    },
+    mounted: function() {
+        this.fetchStatus();
+        this.fetchSessions();
+    },
+    methods: {
+        renderMarkdown: function(text) {
+            if (!text) return '';
+            if (typeof marked !== 'undefined') {
+                marked.setOptions({
+                    breaks: true,
+                    gfm: true,
+                });
+                return marked.parse(text);
+            }
+            return text.replace(/\n/g, '<br>');
+        },
+        fetchSessions: function() {
+            var self = this;
+            fetch('/ai-chat/api/sessions/', {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            }).then(function(r) { return r.json(); })
+              .then(function(data) {
+                  if (data.code === 0) {
+                      self.sessions = data.data;
+                  }
+              }).catch(function() {});
+        },
+        fetchStatus: function() {
+            var self = this;
+            fetch('/ai-chat/api/status/', {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            }).then(function(r) { return r.json(); })
+              .then(function(data) {
+                  if (data.code === 0 && data.data.status === 'online') {
+                      self.statusText = data.data.provider + ' / ' + data.data.model;
+                      self.statusClass = 'status-online';
+                      self.currentModel = data.data.model;
+                  } else {
+                      self.statusText = '服务未配置';
+                      self.statusClass = 'status-offline';
+                  }
+              }).catch(function() {
+                  self.statusText = '连接失败';
+                  self.statusClass = 'status-offline';
+              });
+        },
+        newSession: function() {
+            this.currentSessionId = null;
+            this.messages = [];
+            this.scrollToBottom();
+        },
+        loadSession: function(sessionId) {
+            if (this.currentSessionId === sessionId) return;
+            var self = this;
+            this.currentSessionId = sessionId;
+            fetch('/ai-chat/api/session/' + sessionId + '/', {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            }).then(function(r) { return r.json(); })
+              .then(function(data) {
+                  if (data.code === 0) {
+                      self.messages = data.data.messages.map(function(m) {
+                          m.time = m.create_time;
+                          return m;
+                      });
+                      self.$nextTick(function() { self.scrollToBottom(); });
+                  }
+              });
+        },
+        deleteSession: function(sessionId) {
+            if (!confirm('确认删除该会话？')) return;
+            var self = this;
+            fetch('/ai-chat/api/session/delete/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRFToken': getCookie('csrftoken'),
+                },
+                body: JSON.stringify({ session_id: sessionId })
+            }).then(function(r) { return r.json(); })
+              .then(function(data) {
+                  if (data.code === 0) {
+                      self.sessions = self.sessions.filter(function(s) { return s.id !== sessionId; });
+                      if (self.currentSessionId === sessionId) {
+                          self.newSession();
+                      }
+                  }
+              });
+        },
+        sendQuick: function(text) {
+            this.inputMessage = text;
+            this.sendMessage();
+        },
+        sendMessage: function() {
+            var msg = this.inputMessage.trim();
+            if (!msg || this.isStreaming) return;
+            this.inputMessage = '';
+
+            var self = this;
+            self.messages.push({
+                role: 'user',
+                content: msg,
+                time: new Date().toLocaleTimeString()
+            });
+            self.scrollToBottom();
+
+            self.isStreaming = true;
+            self.streamContent = '';
+
+            fetch('/ai-chat/api/chat/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRFToken': getCookie('csrftoken'),
+                },
+                body: JSON.stringify({
+                    message: msg,
+                    session_id: self.currentSessionId,
+                    stream: true
+                })
+            }).then(function(response) {
+                if (!response.ok) {
+                    return response.json().then(function(err) {
+                        throw new Error(err.msg || '请求失败');
+                    });
+                }
+
+                var reader = response.body.getReader();
+                var decoder = new TextDecoder();
+                var buffer = '';
+
+                function processChunk(result) {
+                    if (result.done) {
+                        if (buffer.trim()) {
+                            try {
+                                var lines = buffer.split('\n');
+                                for (var i = 0; i < lines.length; i++) {
+                                    var line = lines[i].trim();
+                                    if (line && line.startsWith('data: ')) {
+                                        var data = JSON.parse(line.substring(6));
+                                        handleSSEData(data);
+                                    }
+                                }
+                            } catch(e) {}
+                        }
+                        return;
+                    }
+
+                    buffer += decoder.decode(result.value, { stream: true });
+                    var lines = buffer.split('\n');
+                    buffer = lines.pop() || '';
+
+                    for (var i = 0; i < lines.length; i++) {
+                        var line = lines[i].trim();
+                        if (!line || !line.startsWith('data: ')) continue;
+
+                        try {
+                            var data = JSON.parse(line.substring(6));
+                            handleSSEData(data);
+                        } catch(e) {
+                            console.error('Parse error:', e, line);
+                        }
+                    }
+
+                    return reader.read().then(processChunk);
+                }
+
+                function handleSSEData(data) {
+                    if (data.type === 'start') {
+                        self.currentSessionId = data.session_id;
+                    } else if (data.type === 'content') {
+                        self.streamContent += data.text;
+                        self.scrollToBottom();
+                    } else if (data.type === 'done') {
+                        self.messages.push({
+                            role: 'assistant',
+                            content: self.streamContent,
+                            time: new Date().toLocaleTimeString()
+                        });
+                        self.streamContent = '';
+                        self.isStreaming = false;
+                        self.refreshSessionList();
+                    } else if (data.type === 'error') {
+                        self.messages.push({
+                            role: 'assistant',
+                            content: '**错误**: ' + data.msg,
+                            time: new Date().toLocaleTimeString()
+                        });
+                        self.streamContent = '';
+                        self.isStreaming = false;
+                    }
+                }
+
+                return reader.read().then(processChunk);
+            }).catch(function(err) {
+                self.messages.push({
+                    role: 'assistant',
+                    content: '**错误**: ' + (err.message || '服务异常，请稍后重试'),
+                    time: new Date().toLocaleTimeString()
+                });
+                self.streamContent = '';
+                self.isStreaming = false;
+            });
+        },
+        refreshSessionList: function() {
+            var self = this;
+            if (!self.currentSessionId) return;
+            fetch('/ai-chat/api/session/' + self.currentSessionId + '/', {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            }).then(function(r) { return r.json(); })
+              .then(function(data) {
+                  if (data.code === 0 && data.data.session) {
+                      var existing = self.sessions.find(function(s) {
+                          return s.id === data.data.session.id;
+                      });
+                      if (!existing) {
+                          self.sessions.unshift(data.data.session);
+                      } else {
+                          Object.assign(existing, data.data.session);
+                      }
+                  }
+              });
+        },
+        scrollToBottom: function() {
+            this.$nextTick(function() {
+                var container = this.$refs.messagesContainer;
+                if (container) {
+                    container.scrollTop = container.scrollHeight;
+                }
+            }.bind(this));
+        },
+    }
+});
+
+function getCookie(name) {
+    var cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        var cookies = document.cookie.split(';');
+        for (var i = 0; i < cookies.length; i++) {
+            var cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+</script>
+{% endblock %}

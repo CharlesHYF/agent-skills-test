@@ -1,0 +1,1836 @@
+<!DOCTYPE html>
+<!--
+	文件作用：夜游局（BUREAU OF NOCTURNE）梦境旅行社 · 官网式交互体验单页
+	创建日期：2026-06-23
+	说明：纯静态单文件实现，零框架依赖（仅引用 Google Fonts）。
+	      星空、目的地插画、印章、徽记、翻牌航班表等视觉元素，
+	      均以手写 CSS / 内联 SVG / Canvas 生成，不依赖任何外部图片。
+-->
+<html lang="zh-CN">
+<head>
+	<meta charset="UTF-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+	<title>夜游局 · BUREAU OF NOCTURNE — 梦境路线管理署</title>
+	<meta name="description" content="夜游局为每一位沉睡的旅人编排梦境路线：月球海岸、会下雨的图书馆、漂浮温室列车、午夜植物园、倒置城市。目的地由我们负责，您只需准时入睡。" />
+
+	<!-- 字体：Marcellus（碑刻式罗马体，机构的纪念性嗓音）/ Hanken Grotesk（清醒的正文）/ Cutive Mono（打字机式公文档案） -->
+	<link rel="preconnect" href="https://fonts.googleapis.com" />
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+	<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Hanken+Grotesk:wght@300;400;500;600;700&family=Cutive+Mono&display=swap" rel="stylesheet" />
+
+	<style>
+		/* ============================================================
+		   1. 设计令牌（Design Tokens）
+		   ============================================================ */
+		:root {
+			/* —— 色彩：浸没式午夜（OKLCH）—— */
+			--void:        oklch(0.135 0.028 270);   /* 最深夜：页面底色 */
+			--night:       oklch(0.185 0.030 268);   /* 抬升层：区块底 */
+			--slate:       oklch(0.235 0.032 266);   /* 卡片 / 面板 */
+			--slate-hi:    oklch(0.285 0.034 264);   /* 卡片悬停 */
+			--line:        oklch(0.360 0.030 265);   /* 发丝描边 */
+			--line-soft:   oklch(0.300 0.028 266);
+
+			--paper:       oklch(0.955 0.012 250);   /* 正文：近白带凉 */
+			--mist:        oklch(0.760 0.020 256);   /* 次级文字 */
+			--haze:        oklch(0.600 0.020 258);   /* 装饰 / 极弱文字 */
+
+			--patina:      oklch(0.660 0.095 182);   /* 主色：博物馆铜绿 */
+			--patina-lo:   oklch(0.520 0.085 184);
+			--patina-hi:   oklch(0.800 0.090 184);   /* 链接 / 高亮文字 */
+			--brass:       oklch(0.850 0.115 82);    /* 强调：黄铜印鉴 / 主 CTA */
+			--brass-deep:  oklch(0.760 0.120 78);
+
+			/* —— 情绪色码（仪表盘式图例，克制点缀）—— */
+			--mood-calm:     oklch(0.700 0.080 184);
+			--mood-wistful:  oklch(0.680 0.070 250);
+			--mood-wondrous: oklch(0.840 0.110 82);
+			--mood-giddy:    oklch(0.720 0.110 24);
+			--mood-solitary: oklch(0.680 0.075 305);
+
+			/* —— 字体 —— */
+			--font-display: "Marcellus", "Songti SC", serif;
+			--font-body: "Hanken Grotesk", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+			--font-mono: "Cutive Mono", "Courier New", monospace;
+
+			/* —— 字号（fluid clamp，display ≤ 6rem）—— */
+			--fs-display: clamp(2.7rem, 1.5rem + 5.4vw, 5.4rem);
+			--fs-h1: clamp(1.9rem, 1.3rem + 2.6vw, 3.1rem);
+			--fs-h2: clamp(1.55rem, 1.2rem + 1.6vw, 2.35rem);
+			--fs-h3: clamp(1.2rem, 1.05rem + 0.7vw, 1.5rem);
+			--fs-body: clamp(1rem, 0.96rem + 0.2vw, 1.1rem);
+			--fs-sm: 0.875rem;
+			--fs-xs: 0.75rem;
+			--fs-mono: 0.74rem;
+
+			/* —— 间距节奏 —— */
+			--gap: clamp(1rem, 0.6rem + 1.6vw, 1.6rem);
+			--section-y: clamp(4.5rem, 3rem + 7vw, 9rem);
+			--shell: clamp(1.25rem, 0.5rem + 3vw, 4rem);
+			--measure: 64ch;
+
+			/* —— 圆角（克制，机构感偏方）—— */
+			--r-sm: 4px;
+			--r-md: 8px;
+			--r-lg: 14px;
+			--r-pill: 999px;
+
+			/* —— 阴影 / 辉光 —— */
+			--shadow-card: 0 1px 0 oklch(1 0 0 / 0.03) inset, 0 18px 40px -24px oklch(0 0 0 / 0.8);
+			--shadow-lift: 0 1px 0 oklch(1 0 0 / 0.05) inset, 0 36px 64px -28px oklch(0 0 0 / 0.9);
+			--glow-patina: 0 0 44px -10px oklch(0.66 0.095 182 / 0.55);
+			--glow-brass: 0 0 34px -8px oklch(0.85 0.12 82 / 0.5);
+
+			/* —— 缓动 —— */
+			--ease-quart: cubic-bezier(0.25, 1, 0.5, 1);
+			--ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+
+			/* —— 语义化 z 轴 —— */
+			--z-canvas: 0;
+			--z-content: 1;
+			--z-board: 5;
+			--z-nav: 50;
+			--z-overlay: 90;
+			--z-cursor: 120;
+		}
+
+		/* ============================================================
+		   2. 基础与复位
+		   ============================================================ */
+		*, *::before, *::after { box-sizing: border-box; }
+		* { margin: 0; }
+
+		html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+
+		body {
+			font-family: var(--font-body);
+			font-size: var(--fs-body);
+			font-weight: 400;
+			line-height: 1.68;
+			color: var(--paper);
+			background-color: var(--void);
+			/* 月光环境 + 夜空渐变（底色叠层，营造“被点亮的夜”） */
+			background-image:
+				radial-gradient(120% 90% at 82% -10%, oklch(0.30 0.045 210 / 0.55), transparent 55%),
+				radial-gradient(90% 70% at 12% 8%, oklch(0.22 0.05 300 / 0.45), transparent 60%),
+				linear-gradient(180deg, oklch(0.155 0.03 270), oklch(0.115 0.025 272));
+			background-attachment: fixed;
+			-webkit-font-smoothing: antialiased;
+			text-rendering: optimizeLegibility;
+			overflow-x: hidden;
+		}
+
+		/* 全站细颗粒胶片质感（SVG 噪声叠层） */
+		body::after {
+			content: "";
+			position: fixed;
+			inset: 0;
+			z-index: var(--z-cursor);
+			pointer-events: none;
+			opacity: 0.05;
+			mix-blend-mode: overlay;
+			background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+		}
+
+		img, svg { display: block; max-width: 100%; }
+		a { color: inherit; text-decoration: none; }
+		button { font: inherit; color: inherit; cursor: pointer; background: none; border: none; }
+		input { font: inherit; }
+		ul, ol { list-style: none; padding: 0; }
+
+		::selection { background: var(--patina); color: var(--void); }
+
+		:focus-visible {
+			outline: 2px solid var(--patina-hi);
+			outline-offset: 3px;
+			border-radius: var(--r-sm);
+		}
+
+		/* 跳过链接（无障碍） */
+		.skip {
+			position: absolute;
+			left: 1rem; top: -4rem;
+			z-index: 200;
+			background: var(--brass);
+			color: var(--void);
+			padding: 0.6rem 1rem;
+			border-radius: var(--r-md);
+			font-weight: 600;
+			transition: top 0.25s var(--ease-quart);
+		}
+		.skip:focus { top: 1rem; }
+
+		/* 全站星空 Canvas（固定铺底） */
+		#starfield {
+			position: fixed;
+			inset: 0;
+			z-index: var(--z-canvas);
+			pointer-events: none;
+		}
+
+		/* 指针辉光（仅首屏，pointer:fine 启用） */
+		.cursor-glow {
+			position: fixed;
+			width: 460px; height: 460px;
+			border-radius: 50%;
+			pointer-events: none;
+			z-index: var(--z-content);
+			background: radial-gradient(circle, oklch(0.66 0.095 182 / 0.16), transparent 65%);
+			transform: translate(-50%, -50%) scale(0.6);
+			opacity: 0;
+			transition: opacity 0.5s var(--ease-quart), transform 0.5s var(--ease-quart);
+			mix-blend-mode: screen;
+		}
+
+		.page { position: relative; z-index: var(--z-content); }
+
+		/* ============================================================
+		   3. 排版基元
+		   ============================================================ */
+		h1, h2, h3 {
+			font-family: var(--font-display);
+			font-weight: 400;
+			line-height: 1.08;
+			letter-spacing: 0.012em;
+			text-wrap: balance;
+		}
+		p { text-wrap: pretty; }
+
+		.mono {
+			font-family: var(--font-mono);
+			font-size: var(--fs-mono);
+			letter-spacing: 0.06em;
+			color: var(--mist);
+		}
+		.mono--brass { color: var(--brass); }
+		.mono--patina { color: var(--patina-hi); }
+
+		.shell {
+			width: min(100% - var(--shell) * 2, 1280px);
+			margin-inline: auto;
+		}
+
+		.lede {
+			max-width: var(--measure);
+			color: var(--mist);
+			font-size: clamp(1.05rem, 1rem + 0.4vw, 1.3rem);
+			line-height: 1.7;
+		}
+
+		/* —— 卷宗页签：贯穿全站的“档案”品牌系统 —— */
+		.dossier {
+			display: inline-flex;
+			align-items: center;
+			gap: 0.7rem;
+			padding: 0.5rem 1rem 0.5rem 0.6rem;
+			border: 1px solid var(--line);
+			border-radius: var(--r-pill);
+			background: oklch(0.2 0.03 268 / 0.6);
+			backdrop-filter: blur(6px);
+		}
+		.dossier__seal { flex: none; }
+		.dossier__vol {
+			font-family: var(--font-mono);
+			font-size: var(--fs-mono);
+			letter-spacing: 0.12em;
+			color: var(--brass);
+		}
+		.dossier__name {
+			font-family: var(--font-mono);
+			font-size: var(--fs-mono);
+			letter-spacing: 0.12em;
+			color: var(--mist);
+			text-transform: uppercase;
+		}
+
+		/* ============================================================
+		   4. 按钮
+		   ============================================================ */
+		.btn {
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			gap: 0.55rem;
+			padding: 0.85rem 1.5rem;
+			border-radius: var(--r-pill);
+			font-weight: 600;
+			font-size: var(--fs-sm);
+			letter-spacing: 0.01em;
+			border: 1px solid transparent;
+			transition: transform 0.35s var(--ease-expo), background-color 0.3s var(--ease-quart),
+				border-color 0.3s var(--ease-quart), box-shadow 0.4s var(--ease-quart), color 0.3s;
+			will-change: transform;
+		}
+		.btn:active { transform: translateY(1px) scale(0.985); }
+
+		.btn--primary {
+			background: var(--brass);
+			color: oklch(0.16 0.03 270);
+			box-shadow: var(--glow-brass);
+		}
+		.btn--primary:hover {
+			background: var(--brass-deep);
+			transform: translateY(-2px);
+			box-shadow: 0 0 50px -8px oklch(0.85 0.12 82 / 0.65);
+		}
+
+		.btn--ghost {
+			border-color: var(--line);
+			color: var(--paper);
+			background: oklch(0.22 0.03 268 / 0.4);
+		}
+		.btn--ghost:hover {
+			border-color: var(--patina);
+			color: var(--patina-hi);
+			background: oklch(0.24 0.04 220 / 0.5);
+			transform: translateY(-2px);
+			box-shadow: var(--glow-patina);
+		}
+
+		.btn .arrow { transition: transform 0.4s var(--ease-expo); }
+		.btn:hover .arrow { transform: translateX(4px); }
+
+		/* ============================================================
+		   5. 顶部导航
+		   ============================================================ */
+		.nav {
+			position: fixed;
+			top: 0; left: 0; right: 0;
+			z-index: var(--z-nav);
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 1rem;
+			padding: 0.85rem var(--shell);
+			background: oklch(0.135 0.025 270 / 0.55);
+			backdrop-filter: blur(14px) saturate(1.1);
+			border-bottom: 1px solid transparent;
+			transition: background-color 0.4s var(--ease-quart), border-color 0.4s var(--ease-quart),
+				padding 0.4s var(--ease-quart);
+		}
+		.nav.is-stuck {
+			background: oklch(0.13 0.025 270 / 0.86);
+			border-bottom-color: var(--line-soft);
+			padding-block: 0.6rem;
+		}
+
+		.brand { display: flex; align-items: center; gap: 0.75rem; }
+		.brand__mark { flex: none; filter: drop-shadow(0 0 10px oklch(0.66 0.095 182 / 0.4)); }
+		.brand__text { display: flex; flex-direction: column; line-height: 1.05; }
+		.brand__cn {
+			font-family: var(--font-display);
+			font-size: 1.25rem;
+			letter-spacing: 0.18em;
+			padding-left: 0.18em;
+		}
+		.brand__en {
+			font-family: var(--font-mono);
+			font-size: 0.6rem;
+			letter-spacing: 0.34em;
+			color: var(--mist);
+			text-transform: uppercase;
+		}
+
+		.nav__links { display: flex; align-items: center; gap: 0.35rem; }
+		.nav__link {
+			position: relative;
+			padding: 0.5rem 0.85rem;
+			font-size: var(--fs-sm);
+			color: var(--mist);
+			border-radius: var(--r-pill);
+			transition: color 0.25s var(--ease-quart);
+		}
+		.nav__link .en {
+			display: block;
+			font-family: var(--font-mono);
+			font-size: 0.56rem;
+			letter-spacing: 0.18em;
+			color: var(--haze);
+			text-transform: uppercase;
+			margin-top: 1px;
+			transition: color 0.25s;
+		}
+		.nav__link::after {
+			content: "";
+			position: absolute;
+			left: 0.85rem; right: 0.85rem; bottom: 0.32rem;
+			height: 1px;
+			background: var(--patina);
+			transform: scaleX(0);
+			transform-origin: left;
+			transition: transform 0.4s var(--ease-expo);
+		}
+		.nav__link:hover, .nav__link:focus-visible { color: var(--paper); }
+		.nav__link:hover .en { color: var(--patina-hi); }
+		.nav__link:hover::after, .nav__link.is-active::after { transform: scaleX(1); }
+		.nav__link.is-active { color: var(--paper); }
+
+		.nav__right { display: flex; align-items: center; gap: 1rem; }
+
+		/* 受理状态 + 局内时钟 */
+		.status {
+			display: flex;
+			align-items: center;
+			gap: 0.55rem;
+			padding: 0.4rem 0.85rem;
+			border: 1px solid var(--line);
+			border-radius: var(--r-pill);
+			font-family: var(--font-mono);
+			font-size: var(--fs-mono);
+			letter-spacing: 0.08em;
+			color: var(--mist);
+			white-space: nowrap;
+		}
+		.status__dot {
+			width: 7px; height: 7px;
+			border-radius: 50%;
+			background: var(--patina);
+			box-shadow: 0 0 0 0 oklch(0.66 0.1 182 / 0.7);
+			animation: pulse 2.4s var(--ease-quart) infinite;
+		}
+		.status b { color: var(--patina-hi); font-weight: 400; }
+		.status time { color: var(--paper); }
+
+		@keyframes pulse {
+			0% { box-shadow: 0 0 0 0 oklch(0.66 0.1 182 / 0.6); }
+			70% { box-shadow: 0 0 0 8px oklch(0.66 0.1 182 / 0); }
+			100% { box-shadow: 0 0 0 0 oklch(0.66 0.1 182 / 0); }
+		}
+
+		/* 行程计数（点击“申请此行”后增长） */
+		.passage {
+			display: inline-flex;
+			align-items: center;
+			gap: 0.4rem;
+			font-size: var(--fs-sm);
+			color: var(--mist);
+		}
+		.passage__n {
+			display: inline-grid;
+			place-items: center;
+			min-width: 1.5rem; height: 1.5rem;
+			padding: 0 0.35rem;
+			border-radius: var(--r-pill);
+			background: var(--patina);
+			color: var(--void);
+			font-family: var(--font-mono);
+			font-size: var(--fs-xs);
+			font-weight: 700;
+			transition: transform 0.4s var(--ease-expo);
+		}
+		.passage__n.bump { transform: scale(1.35); }
+
+		.nav__cta { display: inline-flex; }
+
+		/* 汉堡按钮（移动端） */
+		.burger {
+			display: none;
+			width: 44px; height: 44px;
+			border: 1px solid var(--line);
+			border-radius: var(--r-md);
+			place-items: center;
+		}
+		.burger span, .burger span::before, .burger span::after {
+			content: "";
+			display: block;
+			width: 18px; height: 1.5px;
+			background: var(--paper);
+			transition: transform 0.35s var(--ease-expo), opacity 0.25s;
+		}
+		.burger span { position: relative; }
+		.burger span::before { position: absolute; top: -6px; }
+		.burger span::after { position: absolute; top: 6px; }
+
+		/* 移动端全屏菜单 */
+		.menu {
+			position: fixed;
+			inset: 0;
+			z-index: var(--z-overlay);
+			background: oklch(0.13 0.025 270 / 0.96);
+			backdrop-filter: blur(20px);
+			display: flex;
+			flex-direction: column;
+			justify-content: center;
+			gap: 0.4rem;
+			padding: var(--shell);
+			opacity: 0;
+			visibility: hidden;
+			transform: translateY(-12px);
+			transition: opacity 0.4s var(--ease-quart), transform 0.5s var(--ease-expo), visibility 0.4s;
+		}
+		.menu.is-open { opacity: 1; visibility: visible; transform: none; }
+		.menu__link {
+			display: flex;
+			align-items: baseline;
+			gap: 0.8rem;
+			padding: 0.7rem 0;
+			border-bottom: 1px solid var(--line-soft);
+			font-family: var(--font-display);
+			font-size: clamp(1.6rem, 7vw, 2.4rem);
+		}
+		.menu__link .en { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.2em; color: var(--mist); }
+		.menu__foot { margin-top: 2rem; display: flex; flex-direction: column; gap: 1rem; }
+
+		/* ============================================================
+		   6. 首屏（Hero）
+		   ============================================================ */
+		.hero {
+			position: relative;
+			min-height: 100svh;
+			display: flex;
+			flex-direction: column;
+			justify-content: center;
+			padding: clamp(6rem, 12vh, 9rem) var(--shell) 0;
+			overflow: hidden;
+		}
+
+		/* 首屏巨大月相（CSS 径向光） */
+		.moon {
+			position: absolute;
+			top: 12%; right: -6%;
+			width: clamp(220px, 38vw, 520px);
+			aspect-ratio: 1;
+			border-radius: 50%;
+			background:
+				radial-gradient(circle at 38% 38%, oklch(0.97 0.02 90), oklch(0.86 0.03 95) 45%, oklch(0.7 0.04 100) 72%, oklch(0.5 0.04 110) 100%);
+			box-shadow: 0 0 120px 20px oklch(0.9 0.06 95 / 0.18), inset -30px -20px 60px oklch(0.4 0.04 110 / 0.6);
+			animation: moon-breathe 14s ease-in-out infinite;
+		}
+		/* 月面环形山（伪元素斑点，柔和自然） */
+		.moon::before, .moon::after {
+			content: "";
+			position: absolute;
+			border-radius: 50%;
+			background: radial-gradient(circle at 42% 40%, oklch(0.58 0.03 108 / 0.45), transparent 72%);
+		}
+		.moon::before { width: 20%; height: 20%; top: 24%; left: 30%; }
+		.moon::after { width: 11%; height: 11%; top: 58%; left: 60%; opacity: 0.8; }
+
+		@keyframes moon-breathe {
+			0%, 100% { transform: translateY(0) scale(1); }
+			50% { transform: translateY(-14px) scale(1.015); }
+		}
+
+		.hero__inner { position: relative; z-index: 2; width: min(100%, 1280px); margin-inline: auto; }
+		.hero__dispatch {
+			display: inline-flex;
+			align-items: center;
+			gap: 0.7rem;
+			margin-bottom: clamp(1.5rem, 4vh, 2.5rem);
+		}
+		.hero__dispatch .rule { width: 48px; height: 1px; background: var(--brass); }
+
+		.hero h1 {
+			font-size: var(--fs-display);
+			max-width: 16ch;
+			margin-bottom: 0.4rem;
+		}
+		.hero h1 .glow { color: var(--patina-hi); text-shadow: var(--glow-patina); }
+		.hero__sub-en {
+			font-family: var(--font-mono);
+			font-size: clamp(0.7rem, 0.62rem + 0.4vw, 0.92rem);
+			letter-spacing: 0.22em;
+			color: var(--mist);
+			text-transform: uppercase;
+			margin: 1rem 0 1.6rem;
+		}
+		.hero__lede { margin-bottom: clamp(2rem, 5vh, 2.8rem); }
+		.hero__actions { display: flex; flex-wrap: wrap; gap: 0.9rem; }
+
+		/* 翻牌航班表 */
+		.board {
+			position: relative;
+			z-index: var(--z-board);
+			margin-top: clamp(2.5rem, 6vh, 4rem);
+			border: 1px solid var(--line);
+			border-radius: var(--r-lg);
+			background: oklch(0.16 0.025 270 / 0.7);
+			backdrop-filter: blur(8px);
+			overflow: hidden;
+			box-shadow: var(--shadow-card);
+		}
+		.board__head {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 1rem;
+			padding: 0.7rem 1.1rem;
+			border-bottom: 1px solid var(--line-soft);
+			background: oklch(0.13 0.02 270 / 0.6);
+		}
+		.board__title { font-family: var(--font-mono); font-size: var(--fs-mono); letter-spacing: 0.16em; color: var(--brass); text-transform: uppercase; }
+		.board__rows { display: flex; flex-direction: column; }
+		.board__row {
+			display: grid;
+			grid-template-columns: 1.4rem 1fr auto auto;
+			align-items: center;
+			gap: 0.9rem;
+			padding: 0.7rem 1.1rem;
+			border-bottom: 1px solid oklch(0.3 0.025 266 / 0.5);
+			font-size: var(--fs-sm);
+			transition: background-color 0.3s;
+		}
+		.board__row:last-child { border-bottom: none; }
+		.board__row:hover { background: oklch(0.22 0.03 230 / 0.4); }
+		.board__idx { font-family: var(--font-mono); font-size: var(--fs-mono); color: var(--haze); }
+		.board__route { display: flex; flex-direction: column; }
+		.board__route .en { font-family: var(--font-mono); font-size: 0.62rem; letter-spacing: 0.14em; color: var(--haze); text-transform: uppercase; }
+		.board__gate { font-family: var(--font-mono); font-size: var(--fs-mono); color: var(--mist); letter-spacing: 0.06em; }
+
+		/* 翻牌状态显示器 */
+		.flap {
+			font-family: var(--font-mono);
+			font-size: var(--fs-mono);
+			letter-spacing: 0.1em;
+			padding: 0.3rem 0.6rem;
+			border-radius: var(--r-sm);
+			min-width: 8.5ch;
+			text-align: center;
+			background: oklch(0.1 0.02 270);
+			border: 1px solid var(--line-soft);
+			box-shadow: inset 0 -6px 10px -8px oklch(0 0 0 / 0.9), inset 0 1px 0 oklch(1 0 0 / 0.05);
+			color: var(--paper);
+			white-space: nowrap;
+		}
+		.flap[data-state="boarding"] { color: var(--patina-hi); }
+		.flap[data-state="ontime"] { color: var(--paper); }
+		.flap[data-state="waitlist"] { color: var(--brass); }
+		.flap[data-state="delayed"] { color: var(--mood-giddy); }
+
+		.scroll-cue {
+			position: absolute;
+			left: 50%; bottom: 1.4rem;
+			transform: translateX(-50%);
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			gap: 0.4rem;
+			font-family: var(--font-mono);
+			font-size: 0.6rem;
+			letter-spacing: 0.24em;
+			color: var(--haze);
+			text-transform: uppercase;
+		}
+		.scroll-cue span { width: 1px; height: 34px; background: linear-gradient(var(--haze), transparent); animation: cue 2.2s var(--ease-quart) infinite; }
+		@keyframes cue { 0% { transform: scaleY(0); transform-origin: top; } 45% { transform: scaleY(1); transform-origin: top; } 55% { transform: scaleY(1); transform-origin: bottom; } 100% { transform: scaleY(0); transform-origin: bottom; } }
+
+		/* ============================================================
+		   7. 通用区块标题
+		   ============================================================ */
+		.section { padding-block: var(--section-y); position: relative; }
+		.section__head { margin-bottom: clamp(2.2rem, 5vw, 3.4rem); }
+		.section__head h2 { font-size: var(--fs-h2); margin: 1.1rem 0 0.9rem; max-width: 18ch; }
+
+		/* ============================================================
+		   8. 目的地 + 情绪筛选器
+		   ============================================================ */
+		.filter {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: 0.5rem 0.6rem;
+			margin-bottom: clamp(1.8rem, 4vw, 2.6rem);
+		}
+		.filter__label {
+			font-family: var(--font-mono);
+			font-size: var(--fs-mono);
+			letter-spacing: 0.12em;
+			color: var(--mist);
+			text-transform: uppercase;
+			margin-right: 0.4rem;
+		}
+		.chip {
+			display: inline-flex;
+			align-items: center;
+			gap: 0.45rem;
+			padding: 0.45rem 0.95rem;
+			border: 1px solid var(--line);
+			border-radius: var(--r-pill);
+			font-size: var(--fs-sm);
+			color: var(--mist);
+			background: oklch(0.2 0.03 268 / 0.4);
+			transition: color 0.25s, border-color 0.25s, background-color 0.25s, transform 0.3s var(--ease-expo);
+		}
+		.chip__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c, var(--mist)); transition: transform 0.3s var(--ease-expo); }
+		.chip:hover { color: var(--paper); border-color: var(--line); transform: translateY(-1px); }
+		.chip:hover .chip__dot { transform: scale(1.3); }
+		.chip.is-active {
+			color: var(--void);
+			background: var(--paper);
+			border-color: var(--paper);
+		}
+		.chip.is-active .chip__dot { box-shadow: 0 0 0 2px oklch(0.95 0.01 250); }
+		.filter__count { margin-left: auto; font-family: var(--font-mono); font-size: var(--fs-mono); color: var(--haze); letter-spacing: 0.08em; }
+
+		/* 目的地网格：auto-fit + 个别跨列，刻意打破机械平铺 */
+		.plates {
+			display: grid;
+			grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+			grid-auto-flow: dense;
+			gap: clamp(1rem, 2vw, 1.5rem);
+		}
+		.plate--wide { grid-column: span 2; }
+
+		.plate {
+			position: relative;
+			display: flex;
+			flex-direction: column;
+			border: 1px solid var(--line-soft);
+			border-radius: var(--r-lg);
+			background: linear-gradient(180deg, var(--slate), var(--night));
+			overflow: hidden;
+			box-shadow: var(--shadow-card);
+			transition: transform 0.5s var(--ease-expo), border-color 0.4s, box-shadow 0.5s var(--ease-quart), opacity 0.45s, filter 0.45s;
+		}
+		.plate:hover {
+			transform: translateY(-6px);
+			border-color: var(--patina);
+			box-shadow: var(--shadow-lift), var(--glow-patina);
+		}
+		/* 筛选淡出 */
+		.plate.is-hidden { opacity: 0; transform: scale(0.96); filter: blur(2px); pointer-events: none; }
+
+		/* 插画“图版”窗口 */
+		.plate__art {
+			position: relative;
+			aspect-ratio: 16 / 10;
+			overflow: hidden;
+			border-bottom: 1px solid var(--line-soft);
+			background: var(--void);
+		}
+		.plate--wide .plate__art { aspect-ratio: 21 / 10; }
+		.plate__art svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+		.plate__no {
+			position: absolute;
+			top: 0.7rem; left: 0.8rem;
+			font-family: var(--font-mono);
+			font-size: var(--fs-mono);
+			letter-spacing: 0.1em;
+			color: oklch(0.92 0.01 250 / 0.85);
+			text-shadow: 0 1px 6px oklch(0 0 0 / 0.8);
+		}
+		.tag {
+			position: absolute;
+			top: 0.7rem; right: 0.8rem;
+			display: inline-flex;
+			align-items: center;
+			gap: 0.4rem;
+			padding: 0.3rem 0.65rem;
+			border-radius: var(--r-pill);
+			font-family: var(--font-mono);
+			font-size: 0.62rem;
+			letter-spacing: 0.1em;
+			text-transform: uppercase;
+			border: 1px solid oklch(1 0 0 / 0.18);
+			background: oklch(0.12 0.02 270 / 0.7);
+			backdrop-filter: blur(4px);
+		}
+		.tag--open { color: var(--patina-hi); border-color: oklch(0.66 0.095 182 / 0.5); }
+		.tag--brass { color: var(--brass); border-color: oklch(0.85 0.12 82 / 0.4); }
+		.tag--alert { color: var(--mood-giddy); border-color: oklch(0.72 0.11 24 / 0.5); }
+		.tag__dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+		.plate__body { padding: clamp(1.1rem, 2vw, 1.5rem); display: flex; flex-direction: column; gap: 0.85rem; flex: 1; }
+		.plate__title { font-size: var(--fs-h3); }
+		.plate--wide .plate__title { font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem); }
+		.plate__en { font-family: var(--font-mono); font-size: 0.62rem; letter-spacing: 0.18em; color: var(--haze); text-transform: uppercase; margin-top: -0.45rem; }
+
+		.moods { display: flex; flex-wrap: wrap; gap: 0.4rem 0.7rem; }
+		.mood {
+			display: inline-flex;
+			align-items: center;
+			gap: 0.4rem;
+			font-size: var(--fs-xs);
+			color: var(--mist);
+		}
+		.mood::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--c); box-shadow: 0 0 8px -1px var(--c); }
+
+		.plate__blurb { color: var(--mist); font-size: var(--fs-sm); line-height: 1.65; }
+		.plate--wide .plate__blurb { max-width: 52ch; }
+
+		.specs {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 0.3rem 1rem;
+			padding-top: 0.85rem;
+			margin-top: auto;
+			border-top: 1px dashed var(--line-soft);
+			font-family: var(--font-mono);
+			font-size: var(--fs-mono);
+			color: var(--haze);
+			letter-spacing: 0.04em;
+		}
+		.specs b { color: var(--mist); font-weight: 400; }
+
+		.plate__foot { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+		/* “申请此行”按钮 */
+		.apply {
+			display: inline-flex;
+			align-items: center;
+			gap: 0.5rem;
+			padding: 0.6rem 1.1rem;
+			border-radius: var(--r-pill);
+			border: 1px solid var(--line);
+			font-size: var(--fs-sm);
+			color: var(--paper);
+			transition: all 0.3s var(--ease-quart);
+		}
+		.apply:hover { border-color: var(--brass); color: var(--brass); }
+		.apply .plus { transition: transform 0.4s var(--ease-expo); }
+		.apply:hover .plus { transform: rotate(90deg); }
+		.apply.is-added { background: var(--patina); border-color: var(--patina); color: var(--void); }
+		.apply.is-added .plus { transform: rotate(45deg); }
+
+		/* ============================================================
+		   9. 今夜天气（观象台仪表）
+		   ============================================================ */
+		.forecast { background: linear-gradient(180deg, transparent, oklch(0.16 0.03 268 / 0.5), transparent); }
+		.almanac {
+			display: grid;
+			grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+			gap: clamp(0.8rem, 1.5vw, 1.2rem);
+		}
+		.gauge {
+			position: relative;
+			padding: 1.3rem 1.3rem 1.2rem;
+			border: 1px solid var(--line-soft);
+			border-radius: var(--r-lg);
+			background: var(--night);
+			overflow: hidden;
+			transition: border-color 0.4s, transform 0.5s var(--ease-expo);
+		}
+		.gauge:hover { border-color: var(--line); transform: translateY(-4px); }
+		.gauge::before {
+			content: "";
+			position: absolute;
+			top: -40px; right: -40px;
+			width: 120px; height: 120px;
+			border-radius: 50%;
+			background: radial-gradient(circle, var(--c, var(--patina)) , transparent 68%);
+			opacity: 0.16;
+		}
+		.gauge__label { display: flex; align-items: baseline; justify-content: space-between; gap: 0.6rem; }
+		.gauge__cn { font-size: var(--fs-sm); color: var(--mist); white-space: nowrap; }
+		.gauge__en { font-family: var(--font-mono); font-size: 0.58rem; letter-spacing: 0.14em; color: var(--haze); text-transform: uppercase; }
+		.gauge__value { font-family: var(--font-display); font-size: clamp(1.7rem, 1.3rem + 1.4vw, 2.4rem); margin-top: 0.7rem; color: var(--paper); }
+		.gauge__value small { font-family: var(--font-mono); font-size: 0.8rem; color: var(--mist); letter-spacing: 0.06em; }
+		.gauge__meter { height: 4px; margin-top: 0.9rem; border-radius: var(--r-pill); background: oklch(0.3 0.02 266); overflow: hidden; }
+		.gauge__meter i { display: block; height: 100%; border-radius: inherit; background: var(--c, var(--patina)); box-shadow: 0 0 10px -1px var(--c, var(--patina)); }
+		.gauge__note { font-family: var(--font-mono); font-size: var(--fs-mono); color: var(--haze); margin-top: 0.7rem; letter-spacing: 0.04em; }
+
+		.almanac__caption { margin-top: 1.4rem; }
+
+		/* ============================================================
+		   10. 夜签须知（步骤 + 携带清单）
+		   ============================================================ */
+		.visa__grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: clamp(1.5rem, 4vw, 3.5rem); align-items: start; }
+
+		.steps { display: flex; flex-direction: column; }
+		.step {
+			display: grid;
+			grid-template-columns: auto 1fr;
+			gap: 1.2rem;
+			padding: 1.3rem 0;
+			border-top: 1px solid var(--line-soft);
+		}
+		.step:last-child { border-bottom: 1px solid var(--line-soft); }
+		.step__no {
+			font-family: var(--font-display);
+			font-size: 1.5rem;
+			color: var(--brass);
+			line-height: 1;
+			padding-top: 0.1rem;
+			min-width: 2.5ch;
+		}
+		.step h3 { font-size: var(--fs-h3); margin-bottom: 0.35rem; }
+		.step p { color: var(--mist); font-size: var(--fs-sm); }
+
+		/* 携带须知 */
+		.carry { border: 1px solid var(--line-soft); border-radius: var(--r-lg); background: var(--night); overflow: hidden; }
+		.carry__group { padding: 1.2rem 1.3rem; }
+		.carry__group + .carry__group { border-top: 1px solid var(--line-soft); }
+		.carry__head { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.8rem; font-family: var(--font-mono); font-size: var(--fs-mono); letter-spacing: 0.1em; text-transform: uppercase; }
+		.carry__head--yes { color: var(--patina-hi); }
+		.carry__head--no { color: var(--mood-giddy); }
+		.carry li { display: flex; gap: 0.6rem; padding: 0.35rem 0; color: var(--mist); font-size: var(--fs-sm); }
+		.carry li::before { content: ""; flex: none; width: 6px; height: 6px; margin-top: 0.55em; border-radius: 50%; background: currentColor; opacity: 0.6; }
+
+		/* ============================================================
+		   11. 旅人手记（盖章日志）
+		   ============================================================ */
+		.logs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: clamp(1rem, 2vw, 1.5rem); }
+		.log {
+			position: relative;
+			padding: 1.6rem 1.5rem 1.4rem;
+			border: 1px solid var(--line-soft);
+			border-radius: var(--r-lg);
+			background: var(--night);
+			display: flex;
+			flex-direction: column;
+			gap: 1.1rem;
+			transition: transform 0.5s var(--ease-expo), border-color 0.4s;
+		}
+		.log:hover { transform: translateY(-4px); border-color: var(--line); }
+		.log__quote { font-family: var(--font-display); font-size: 1.18rem; line-height: 1.5; letter-spacing: 0.01em; }
+		.log__quote::before { content: "“"; color: var(--brass); margin-right: 0.1em; }
+		.log__meta { margin-top: auto; font-family: var(--font-mono); font-size: var(--fs-mono); color: var(--haze); letter-spacing: 0.05em; line-height: 1.8; }
+		.log__meta b { color: var(--mist); font-weight: 400; }
+		/* 盖章 */
+		.stamp {
+			position: absolute;
+			bottom: 1.3rem; right: 1.3rem;
+			width: 62px; height: 62px;
+			display: grid;
+			place-items: center;
+			border: 1.5px solid oklch(0.72 0.11 24 / 0.55);
+			border-radius: 50%;
+			color: oklch(0.74 0.11 24 / 0.8);
+			font-family: var(--font-mono);
+			font-size: 0.5rem;
+			letter-spacing: 0.06em;
+			text-align: center;
+			transform: rotate(-11deg);
+			opacity: 0.85;
+			line-height: 1.25;
+		}
+		.stamp--patina { border-color: oklch(0.66 0.095 182 / 0.5); color: oklch(0.74 0.09 184 / 0.85); }
+
+		/* ============================================================
+		   12. 页脚 / 结尾
+		   ============================================================ */
+		.outro { position: relative; padding-top: var(--section-y); }
+		.outro__big {
+			font-family: var(--font-display);
+			font-size: clamp(2.2rem, 1.2rem + 5vw, 5rem);
+			line-height: 1.05;
+			max-width: 16ch;
+			margin-bottom: 0.6rem;
+		}
+		.outro__big .glow { color: var(--patina-hi); }
+		.outro__en { font-family: var(--font-mono); font-size: clamp(0.7rem, 0.6rem + 0.3vw, 0.85rem); letter-spacing: 0.24em; color: var(--mist); text-transform: uppercase; margin-bottom: clamp(2rem, 5vw, 3rem); }
+
+		/* 订阅梦境邮路 */
+		.subscribe { display: flex; flex-direction: column; gap: 0.9rem; max-width: 30rem; margin-bottom: clamp(3rem, 7vw, 5rem); }
+		.subscribe p { color: var(--mist); font-size: var(--fs-sm); }
+		.field {
+			display: flex;
+			gap: 0.5rem;
+			padding: 0.4rem 0.4rem 0.4rem 1.1rem;
+			border: 1px solid var(--line);
+			border-radius: var(--r-pill);
+			background: oklch(0.18 0.03 268 / 0.6);
+			transition: border-color 0.3s, box-shadow 0.4s;
+		}
+		.field:focus-within { border-color: var(--patina); box-shadow: var(--glow-patina); }
+		.field input {
+			flex: 1;
+			min-width: 0;
+			border: none;
+			background: none;
+			color: var(--paper);
+			outline: none;
+		}
+		.field input::placeholder { color: var(--haze); }
+		.field button { white-space: nowrap; }
+		.subscribe__ack { font-family: var(--font-mono); font-size: var(--fs-mono); color: var(--patina-hi); min-height: 1.2em; letter-spacing: 0.05em; }
+
+		.footer { border-top: 1px solid var(--line-soft); padding-block: clamp(2.5rem, 5vw, 3.5rem); }
+		.footer__cols { display: grid; grid-template-columns: 1.5fr repeat(3, 1fr); gap: clamp(1.5rem, 4vw, 3rem); }
+		.footer__brand .brand__cn { font-size: 1.5rem; }
+		.footer__brand p { color: var(--mist); font-size: var(--fs-sm); max-width: 30ch; margin-top: 1rem; }
+		.footer__col h4 { font-family: var(--font-mono); font-size: var(--fs-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--brass); margin-bottom: 1rem; font-weight: 400; }
+		.footer__col li { margin-bottom: 0.6rem; }
+		.footer__col a, .footer__col span { color: var(--mist); font-size: var(--fs-sm); transition: color 0.25s; }
+		.footer__col a:hover { color: var(--patina-hi); }
+		.footer__fine {
+			margin-top: clamp(2.5rem, 5vw, 3.5rem);
+			padding-top: 1.4rem;
+			border-top: 1px solid var(--line-soft);
+			display: flex;
+			flex-wrap: wrap;
+			justify-content: space-between;
+			gap: 0.8rem;
+			font-family: var(--font-mono);
+			font-size: var(--fs-mono);
+			color: var(--haze);
+			letter-spacing: 0.04em;
+		}
+
+		/* ============================================================
+		   13. 滚动揭示（默认可见，仅在 .js 下先隐藏后揭示）
+		   ============================================================ */
+		.reveal { opacity: 1; transform: none; }
+		.js .reveal {
+			opacity: 0;
+			transform: translateY(22px);
+			transition: opacity 0.8s var(--ease-quart), transform 0.9s var(--ease-expo);
+		}
+		.js .reveal.is-visible { opacity: 1; transform: none; }
+		.js .reveal[data-delay="1"] { transition-delay: 0.08s; }
+		.js .reveal[data-delay="2"] { transition-delay: 0.16s; }
+		.js .reveal[data-delay="3"] { transition-delay: 0.24s; }
+		.js .reveal[data-delay="4"] { transition-delay: 0.32s; }
+
+		/* ============================================================
+		   14. 响应式：重新组织层级而非简单压缩
+		   ============================================================ */
+		@media (max-width: 1000px) {
+			.footer__cols { grid-template-columns: 1fr 1fr; }
+			.footer__brand { grid-column: 1 / -1; }
+		}
+		@media (max-width: 860px) {
+			.nav__links, .status, .passage { display: none; }
+			.burger { display: grid; }
+			.visa__grid { grid-template-columns: 1fr; }
+			.plate--wide { grid-column: auto; }
+			.plate--wide .plate__art { aspect-ratio: 16 / 10; }
+		}
+		@media (max-width: 560px) {
+			.nav__cta { display: none; }
+			.board__row { grid-template-columns: 1fr auto; row-gap: 0.3rem; }
+			.board__idx, .board__gate { display: none; }
+			.footer__cols { grid-template-columns: 1fr; }
+			.hero { padding-top: 7rem; }
+			.moon { top: 7%; opacity: 0.85; }
+		}
+
+		/* ============================================================
+		   15. 动效降级（尊重 prefers-reduced-motion）
+		   ============================================================ */
+		@media (prefers-reduced-motion: reduce) {
+			*, *::before, *::after {
+				animation-duration: 0.001ms !important;
+				animation-iteration-count: 1 !important;
+				transition-duration: 0.001ms !important;
+				scroll-behavior: auto !important;
+			}
+			.js .reveal { opacity: 1; transform: none; }
+			.cursor-glow { display: none; }
+		}
+	</style>
+</head>
+
+<body>
+	<a class="skip" href="#destinations">跳至今夜路线</a>
+
+	<!-- 全站星空 -->
+	<canvas id="starfield" aria-hidden="true"></canvas>
+	<!-- 首屏指针辉光 -->
+	<div class="cursor-glow" id="cursorGlow" aria-hidden="true"></div>
+
+	<!-- ====================== 顶部导航 ====================== -->
+	<header class="nav" id="nav">
+		<a class="brand" href="#top" aria-label="夜游局首页">
+			<!-- 徽记：环 + 弦月 + 四芒星 -->
+			<svg class="brand__mark" width="38" height="38" viewBox="0 0 38 38" fill="none" aria-hidden="true">
+				<circle cx="19" cy="19" r="17.5" stroke="var(--line)" />
+				<circle cx="19" cy="19" r="13" stroke="var(--patina)" stroke-opacity="0.5" stroke-dasharray="1 3" />
+				<path d="M24 11a9 9 0 1 0 0 16 7 7 0 0 1 0-16Z" fill="var(--brass)" />
+				<path d="M12 14.5l1 3 3 1-3 1-1 3-1-3-3-1 3-1 1-3Z" fill="var(--patina)" />
+			</svg>
+			<span class="brand__text">
+				<span class="brand__cn">夜游局</span>
+				<span class="brand__en">Bureau of Nocturne</span>
+			</span>
+		</a>
+
+		<nav class="nav__links" aria-label="主导航">
+			<a class="nav__link" href="#destinations">目的地<span class="en">Itineraries</span></a>
+			<a class="nav__link" href="#forecast">今夜天气<span class="en">Forecast</span></a>
+			<a class="nav__link" href="#visa">夜签须知<span class="en">Night Visa</span></a>
+			<a class="nav__link" href="#logs">旅人手记<span class="en">Logbook</span></a>
+		</nav>
+
+		<div class="nav__right">
+			<div class="status" title="本局受理状态与局内时间">
+				<span class="status__dot"></span>
+				<span><b>受理中</b> · 局内 <time id="bureauClock">--:--</time></span>
+			</div>
+			<div class="passage" id="passage" hidden>
+				<span>今夜行程</span>
+				<span class="passage__n" id="passageN">0</span>
+			</div>
+			<a class="btn btn--primary nav__cta" href="#visa">预约入梦 <span class="arrow">→</span></a>
+			<button class="burger" id="burger" aria-label="打开菜单" aria-expanded="false" aria-controls="menu"><span></span></button>
+		</div>
+	</header>
+
+	<!-- 移动端全屏菜单 -->
+	<nav class="menu" id="menu" aria-label="移动导航">
+		<a class="menu__link" href="#destinations">目的地 <span class="en">Itineraries</span></a>
+		<a class="menu__link" href="#forecast">今夜天气 <span class="en">Forecast</span></a>
+		<a class="menu__link" href="#visa">夜签须知 <span class="en">Night Visa</span></a>
+		<a class="menu__link" href="#logs">旅人手记 <span class="en">Logbook</span></a>
+		<div class="menu__foot">
+			<div class="status" style="align-self:flex-start"><span class="status__dot"></span><span><b>受理中</b> · 局内 <time class="bureauClock">--:--</time></span></div>
+			<a class="btn btn--primary" href="#visa" style="align-self:flex-start">预约入梦 <span class="arrow">→</span></a>
+		</div>
+	</nav>
+
+	<main class="page" id="top">
+		<!-- ====================== 首屏 ====================== -->
+		<section class="hero" aria-labelledby="hero-title">
+			<div class="moon" aria-hidden="true"></div>
+			<div class="hero__inner">
+				<p class="hero__dispatch reveal">
+					<span class="rule"></span>
+					<span class="mono mono--brass">调度单 N° 0623 · 受理自子时</span>
+				</p>
+				<h1 id="hero-title" class="reveal" data-delay="1">今夜，前往<br />一处<span class="glow">不存在</span>的地方。</h1>
+				<p class="hero__sub-en reveal" data-delay="2">Tonight, depart for somewhere that isn't there.</p>
+				<p class="hero__lede lede reveal" data-delay="3">夜游局为每一位沉睡的旅人编排梦境路线。月球海岸、会下雨的图书馆、漂浮的温室列车……目的地由我们负责，您只需准时入睡。</p>
+				<div class="hero__actions reveal" data-delay="4">
+					<a class="btn btn--primary" href="#destinations">查看今夜路线 <span class="arrow">→</span></a>
+					<a class="btn btn--ghost" href="#visa">夜签如何运作</a>
+				</div>
+
+				<!-- 翻牌航班表 -->
+				<div class="board reveal" data-delay="4" aria-label="今夜班次">
+					<div class="board__head">
+						<span class="board__title">今夜班次 · Tonight's Departures</span>
+						<span class="mono">实时更新</span>
+					</div>
+					<div class="board__rows" id="boardRows">
+						<!-- 由 JS 注入并周期翻牌 -->
+					</div>
+				</div>
+			</div>
+
+			<div class="scroll-cue" aria-hidden="true">向下<span></span></div>
+		</section>
+
+		<!-- ====================== 目的地 ====================== -->
+		<section class="section" id="destinations" aria-labelledby="dest-title">
+			<div class="shell">
+				<div class="section__head reveal">
+					<span class="dossier">
+						<svg class="dossier__seal" width="18" height="18" viewBox="0 0 18 18"><circle cx="9" cy="9" r="8" stroke="var(--brass)" fill="none"/><circle cx="9" cy="9" r="2.4" fill="var(--brass)"/></svg>
+						<span class="dossier__vol">卷 壹</span>
+						<span class="dossier__name">Itineraries</span>
+					</span>
+					<h2 id="dest-title">今夜开放的目的地</h2>
+					<p class="lede">每条路线都经过本局策划师的实地入梦勘测。请凭今晚的心情挑选；未尽事宜，以夜签条款为准。</p>
+				</div>
+
+				<!-- 情绪筛选器 -->
+				<div class="filter reveal" role="group" aria-label="按心情筛选路线">
+					<span class="filter__label">按心情筛选</span>
+					<button class="chip is-active" data-mood="all" aria-pressed="true"><span class="chip__dot" style="--c:var(--paper)"></span>全部</button>
+					<button class="chip" data-mood="calm" aria-pressed="false"><span class="chip__dot" style="--c:var(--mood-calm)"></span>静谧</button>
+					<button class="chip" data-mood="wistful" aria-pressed="false"><span class="chip__dot" style="--c:var(--mood-wistful)"></span>怅惘</button>
+					<button class="chip" data-mood="wondrous" aria-pressed="false"><span class="chip__dot" style="--c:var(--mood-wondrous)"></span>奇想</button>
+					<button class="chip" data-mood="giddy" aria-pressed="false"><span class="chip__dot" style="--c:var(--mood-giddy)"></span>微醺</button>
+					<button class="chip" data-mood="solitary" aria-pressed="false"><span class="chip__dot" style="--c:var(--mood-solitary)"></span>孤独</button>
+					<span class="filter__count" id="filterCount">今夜 5 条路线开放</span>
+				</div>
+
+				<div class="plates" id="plates">
+					<!-- 1. 月球海岸（featured / wide） -->
+					<article class="plate plate--wide reveal" data-moods="calm wistful">
+						<div class="plate__art">
+							<svg viewBox="0 0 420 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+								<defs>
+									<linearGradient id="sky1" x1="0" y1="0" x2="0" y2="1">
+										<stop offset="0" stop-color="oklch(0.22 0.05 250)"/><stop offset="1" stop-color="oklch(0.32 0.06 210)"/>
+									</linearGradient>
+									<radialGradient id="moon1" cx="0.5" cy="0.5" r="0.5">
+										<stop offset="0" stop-color="oklch(0.97 0.02 95)"/><stop offset="1" stop-color="oklch(0.78 0.05 100)"/>
+									</radialGradient>
+								</defs>
+								<rect width="420" height="200" fill="url(#sky1)"/>
+								<circle cx="320" cy="70" r="42" fill="url(#moon1)" opacity="0.95"/>
+								<circle cx="320" cy="70" r="42" fill="none" stroke="oklch(0.9 0.05 95 / 0.3)"/>
+								<g stroke="oklch(0.85 0.07 184 / 0.55)" fill="none" stroke-width="1.5">
+									<path class="wave" d="M0 150 Q105 138 210 150 T420 150"/>
+									<path class="wave" style="animation-delay:-2s" d="M0 165 Q105 156 210 165 T420 165" stroke-opacity="0.7"/>
+									<path class="wave" style="animation-delay:-4s" d="M0 180 Q105 172 210 180 T420 180" stroke-opacity="0.45"/>
+								</g>
+								<rect x="0" y="150" width="420" height="50" fill="oklch(0.16 0.04 250 / 0.6)"/>
+								<ellipse cx="320" cy="160" rx="34" ry="6" fill="oklch(0.9 0.06 95 / 0.25)"/>
+							</svg>
+						</div>
+						<span class="plate__no mono">ITN-014</span>
+						<span class="tag tag--open"><span class="tag__dot"></span>今夜开放</span>
+						<div class="plate__body">
+							<h3 class="plate__title">月球海岸散步</h3>
+							<span class="plate__en">Walk the Lunar Coast</span>
+							<div class="moods">
+								<span class="mood" style="--c:var(--mood-calm)">静谧</span>
+								<span class="mood" style="--c:var(--mood-wistful)">怅惘</span>
+							</div>
+							<p class="plate__blurb">沿着月球背面的银色海岸线行走，潮汐由地球的引力代笔。海浪不打湿鞋，只在脚边碎成一阵冷光。退潮时分，有人说能听见熟悉的哼唱。</p>
+							<div class="specs"><span>时长 <b>一个完整睡眠周期</b></span><span>强度 <b>轻</b></span><span>同行 <b>可独行</b></span></div>
+							<div class="plate__foot">
+								<button class="apply" data-route="月球海岸"><span class="plus">＋</span> 申请此行</button>
+								<span class="mono">闸口 01</span>
+							</div>
+						</div>
+					</article>
+
+					<!-- 2. 会下雨的图书馆 -->
+					<article class="plate reveal" data-moods="wistful solitary" data-delay="1">
+						<div class="plate__art">
+							<svg viewBox="0 0 260 162" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+								<rect width="260" height="162" fill="oklch(0.19 0.035 270)"/>
+								<g stroke="oklch(0.4 0.03 260 / 0.8)" stroke-width="1">
+									<line x1="40" y1="0" x2="40" y2="162"/><line x1="90" y1="0" x2="90" y2="162"/>
+									<line x1="170" y1="0" x2="170" y2="162"/><line x1="220" y1="0" x2="220" y2="162"/>
+									<line x1="0" y1="46" x2="260" y2="46"/><line x1="0" y1="92" x2="260" y2="92"/><line x1="0" y1="130" x2="260" y2="130"/>
+								</g>
+								<rect x="118" y="54" width="34" height="30" rx="2" fill="oklch(0.85 0.11 82 / 0.9)"/>
+								<rect x="118" y="54" width="34" height="30" rx="2" fill="none" stroke="oklch(0.95 0.05 90 / 0.6)"/>
+								<ellipse cx="135" cy="69" rx="60" ry="46" fill="oklch(0.85 0.11 82 / 0.16)"/>
+								<g class="rain" stroke="oklch(0.8 0.04 200 / 0.55)" stroke-width="1">
+									<line x1="20" y1="-10" x2="20" y2="6"/><line x1="60" y1="-20" x2="60" y2="-4"/><line x1="105" y1="-6" x2="105" y2="10"/>
+									<line x1="150" y1="-16" x2="150" y2="0"/><line x1="200" y1="-10" x2="200" y2="6"/><line x1="240" y1="-22" x2="240" y2="-6"/>
+								</g>
+							</svg>
+						</div>
+						<span class="plate__no mono">ITN-027</span>
+						<span class="tag tag--brass"><span class="tag__dot"></span>雨季限定</span>
+						<div class="plate__body">
+							<h3 class="plate__title">会下雨的图书馆</h3>
+							<span class="plate__en">The Library Where It Rains</span>
+							<div class="moods">
+								<span class="mood" style="--c:var(--mood-wistful)">怅惘</span>
+								<span class="mood" style="--c:var(--mood-solitary)">孤独</span>
+							</div>
+							<p class="plate__blurb">永远闭馆的阅览室里，雨自天花板落下，却从不打湿书页。你要找的那本书，会在某一排书架后头自己亮起来。</p>
+							<div class="specs"><span>时长 <b>半个周期</b></span><span>强度 <b>轻</b></span></div>
+							<div class="plate__foot">
+								<button class="apply" data-route="雨之图书馆"><span class="plus">＋</span> 申请此行</button>
+								<span class="mono">闸口 04</span>
+							</div>
+						</div>
+					</article>
+
+					<!-- 3. 漂浮温室列车 -->
+					<article class="plate reveal" data-moods="wondrous giddy" data-delay="2">
+						<div class="plate__art">
+							<svg viewBox="0 0 260 162" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+								<defs><linearGradient id="sky3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="oklch(0.28 0.05 230)"/><stop offset="1" stop-color="oklch(0.2 0.04 260)"/></linearGradient></defs>
+								<rect width="260" height="162" fill="url(#sky3)"/>
+								<g fill="oklch(0.5 0.03 250 / 0.4)"><ellipse cx="60" cy="130" rx="55" ry="16"/><ellipse cx="200" cy="142" rx="70" ry="18"/></g>
+								<g class="train">
+									<g fill="oklch(0.7 0.08 184 / 0.18)" stroke="oklch(0.8 0.09 184 / 0.85)" stroke-width="1.4">
+										<rect x="30" y="64" width="56" height="40" rx="6"/><rect x="92" y="64" width="56" height="40" rx="6"/><rect x="154" y="64" width="56" height="40" rx="6"/>
+									</g>
+									<g stroke="oklch(0.8 0.09 184 / 0.5)" stroke-width="1"><line x1="58" y1="64" x2="58" y2="104"/><line x1="120" y1="64" x2="120" y2="104"/><line x1="182" y1="64" x2="182" y2="104"/></g>
+									<path d="M40 64 Q58 50 76 64" fill="none" stroke="oklch(0.8 0.09 184 / 0.7)" stroke-width="1.2"/>
+									<g fill="oklch(0.72 0.1 150 / 0.85)"><circle cx="44" cy="100" r="3"/><circle cx="138" cy="98" r="3"/><circle cx="196" cy="101" r="3"/></g>
+								</g>
+							</svg>
+						</div>
+						<span class="plate__no mono">ITN-031</span>
+						<span class="tag tag--brass"><span class="tag__dot"></span>候补受理</span>
+						<div class="plate__body">
+							<h3 class="plate__title">漂浮温室列车</h3>
+							<span class="plate__en">The Floating Glasshouse Express</span>
+							<div class="moods">
+								<span class="mood" style="--c:var(--mood-wondrous)">奇想</span>
+								<span class="mood" style="--c:var(--mood-giddy)">微醺</span>
+							</div>
+							<p class="plate__blurb">一列由玻璃与藤蔓构成的列车，悬浮着穿过云层。每节车厢里四季同时发生，餐车只供应用露水现酿的茶。</p>
+							<div class="specs"><span>时长 <b>跨两个周期</b></span><span>强度 <b>中</b></span></div>
+							<div class="plate__foot">
+								<button class="apply" data-route="温室列车"><span class="plus">＋</span> 申请此行</button>
+								<span class="mono">闸口 07</span>
+							</div>
+						</div>
+					</article>
+
+					<!-- 4. 午夜植物园 -->
+					<article class="plate reveal" data-moods="calm wondrous" data-delay="1">
+						<div class="plate__art">
+							<svg viewBox="0 0 260 162" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+								<rect width="260" height="162" fill="oklch(0.17 0.04 280)"/>
+								<circle cx="210" cy="38" r="20" fill="oklch(0.92 0.03 95 / 0.85)"/>
+								<g stroke="oklch(0.6 0.08 150 / 0.7)" stroke-width="1.4" fill="none">
+									<path d="M50 162 Q46 110 58 86"/><path d="M110 162 Q116 116 104 88"/><path d="M168 162 Q160 124 172 100"/>
+								</g>
+								<g class="bloom">
+									<circle cx="58" cy="82" r="9" fill="oklch(0.82 0.1 320 / 0.85)"/>
+									<circle cx="104" cy="84" r="11" fill="oklch(0.85 0.1 82 / 0.85)"/>
+									<circle cx="172" cy="96" r="8" fill="oklch(0.8 0.1 184 / 0.85)"/>
+									<circle cx="138" cy="120" r="6" fill="oklch(0.82 0.09 320 / 0.7)"/>
+								</g>
+								<g fill="oklch(0.9 0.06 95 / 0.5)"><circle cx="58" cy="82" r="3"/><circle cx="104" cy="84" r="3.5"/><circle cx="172" cy="96" r="3"/></g>
+							</svg>
+						</div>
+						<span class="plate__no mono">ITN-009</span>
+						<span class="tag tag--open"><span class="tag__dot"></span>今夜开放</span>
+						<div class="plate__body">
+							<h3 class="plate__title">午夜植物园</h3>
+							<span class="plate__en">The Midnight Botanical Garden</span>
+							<div class="moods">
+								<span class="mood" style="--c:var(--mood-calm)">静谧</span>
+								<span class="mood" style="--c:var(--mood-wondrous)">奇想</span>
+							</div>
+							<p class="plate__blurb">夜里开花的植物会发出低声合唱。园丁是一群不肯醒来的人，他们用呼吸浇灌那些会发光的花。</p>
+							<div class="specs"><span>时长 <b>一个周期</b></span><span>强度 <b>轻</b></span></div>
+							<div class="plate__foot">
+								<button class="apply" data-route="午夜植物园"><span class="plus">＋</span> 申请此行</button>
+								<span class="mono">闸口 02</span>
+							</div>
+						</div>
+					</article>
+
+					<!-- 5. 倒置城市（wide / banner） -->
+					<article class="plate plate--wide reveal" data-moods="wondrous solitary giddy" data-delay="2">
+						<div class="plate__art">
+							<svg viewBox="0 0 420 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+								<defs><linearGradient id="sky5" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="oklch(0.14 0.03 280)"/><stop offset="1" stop-color="oklch(0.26 0.05 300)"/></linearGradient></defs>
+								<rect width="420" height="200" fill="url(#sky5)"/>
+								<g fill="oklch(0.5 0.04 290 / 0.45)"><ellipse cx="120" cy="14" rx="90" ry="14"/><ellipse cx="320" cy="8" rx="100" ry="14"/></g>
+								<!-- 倒挂的城市天际线 -->
+								<g fill="oklch(0.22 0.04 290)" stroke="oklch(0.7 0.07 300 / 0.5)" stroke-width="1">
+									<rect x="60" y="16" width="26" height="86"/><rect x="96" y="16" width="20" height="120"/><rect x="126" y="16" width="30" height="70"/>
+									<rect x="180" y="16" width="22" height="104"/><rect x="212" y="16" width="34" height="62"/><rect x="256" y="16" width="20" height="92"/>
+									<rect x="300" y="16" width="28" height="118"/><rect x="338" y="16" width="22" height="76"/><rect x="370" y="16" width="26" height="98"/>
+								</g>
+								<g fill="oklch(0.85 0.1 82 / 0.85)"><rect x="66" y="40" width="4" height="6"/><rect x="100" y="60" width="4" height="6"/><rect x="186" y="48" width="4" height="6"/><rect x="306" y="70" width="4" height="6"/><rect x="376" y="52" width="4" height="6"/></g>
+								<!-- 向上落的雨 -->
+								<g class="rain-up" stroke="oklch(0.78 0.06 300 / 0.5)" stroke-width="1"><line x1="150" y1="170" x2="150" y2="186"/><line x1="240" y1="176" x2="240" y2="192"/><line x1="330" y1="168" x2="330" y2="184"/></g>
+							</svg>
+						</div>
+						<span class="plate__no mono">ITN-042</span>
+						<span class="tag tag--alert"><span class="tag__dot"></span>需高阶夜签</span>
+						<div class="plate__body">
+							<h3 class="plate__title">倒置城市</h3>
+							<span class="plate__en">The Inverted City</span>
+							<div class="moods">
+								<span class="mood" style="--c:var(--mood-wondrous)">奇想</span>
+								<span class="mood" style="--c:var(--mood-solitary)">孤独</span>
+								<span class="mood" style="--c:var(--mood-giddy)">微醺</span>
+							</div>
+							<p class="plate__blurb">整座城市悬在天空，街道朝下，雨水向上落回云里。在这里行走，你需要先练习忘记“下方”这个词。本局建议结伴而行，并随身携带一枚向上的硬币。</p>
+							<div class="specs"><span>时长 <b>视胆量而定</b></span><span>强度 <b>高</b></span><span>同行 <b>建议结伴</b></span></div>
+							<div class="plate__foot">
+								<button class="apply" data-route="倒置城市"><span class="plus">＋</span> 申请此行</button>
+								<span class="mono">闸口 13</span>
+							</div>
+						</div>
+					</article>
+				</div>
+			</div>
+		</section>
+
+		<!-- ====================== 今夜天气 ====================== -->
+		<section class="section forecast" id="forecast" aria-labelledby="fc-title">
+			<div class="shell">
+				<div class="section__head reveal">
+					<span class="dossier">
+						<svg class="dossier__seal" width="18" height="18" viewBox="0 0 18 18"><circle cx="9" cy="9" r="8" stroke="var(--patina)" fill="none"/><path d="M9 3v12M3 9h12" stroke="var(--patina)" stroke-width="0.8"/></svg>
+						<span class="dossier__vol">卷 贰</span>
+						<span class="dossier__name">Tonight's Omens</span>
+					</span>
+					<h2 id="fc-title">今夜梦境天气</h2>
+					<p class="lede">本局观象台于黄昏校准，向所有持签旅人通报今夜的造梦条件。</p>
+				</div>
+
+				<div class="almanac">
+					<div class="gauge reveal" style="--c:var(--brass)">
+						<div class="gauge__label"><span class="gauge__cn">月相</span><span class="gauge__en">Moon Phase</span></div>
+						<div class="gauge__value">盈凸月 <small>87%</small></div>
+						<div class="gauge__meter"><i style="width:87%"></i></div>
+						<p class="gauge__note">满月路线于三日后开放</p>
+					</div>
+					<div class="gauge reveal" data-delay="1" style="--c:var(--patina)">
+						<div class="gauge__label"><span class="gauge__cn">入梦指数</span><span class="gauge__en">Dream-Entry Index</span></div>
+						<div class="gauge__value">良 <small>0.82</small></div>
+						<div class="gauge__meter"><i style="width:82%"></i></div>
+						<p class="gauge__note">闭眼至启程，约 11 分钟</p>
+					</div>
+					<div class="gauge reveal" data-delay="2" style="--c:var(--mood-giddy)">
+						<div class="gauge__label"><span class="gauge__cn">流星概率</span><span class="gauge__en">Meteor Odds</span></div>
+						<div class="gauge__value">中等 <small>23:40 起</small></div>
+						<div class="gauge__meter"><i style="width:54%"></i></div>
+						<p class="gauge__note">许愿请提前组织措辞</p>
+					</div>
+					<div class="gauge reveal" data-delay="1" style="--c:var(--mood-solitary)">
+						<div class="gauge__label"><span class="gauge__cn">集体梦境</span><span class="gauge__en">Shared-Dream Alert</span></div>
+						<div class="gauge__value">低 <small>偶遇</small></div>
+						<div class="gauge__meter"><i style="width:22%"></i></div>
+						<p class="gauge__note">今夜大概率独享路线</p>
+					</div>
+					<div class="gauge reveal" data-delay="2" style="--c:var(--mood-wistful)">
+						<div class="gauge__label"><span class="gauge__cn">建议入睡</span><span class="gauge__en">Recommended Sleep</span></div>
+						<div class="gauge__value">23:11</div>
+						<div class="gauge__meter"><i style="width:68%"></i></div>
+						<p class="gauge__note">晚于子时将转为候补</p>
+					</div>
+					<div class="gauge reveal" data-delay="3" style="--c:var(--patina)">
+						<div class="gauge__label"><span class="gauge__cn">多梦预警</span><span class="gauge__en">Vivid-Dream Warning</span></div>
+						<div class="gauge__value">是 <small>留意醒来</small></div>
+						<div class="gauge__meter"><i style="width:76%"></i></div>
+						<p class="gauge__note">备好枕边的纸与笔</p>
+					</div>
+				</div>
+				<p class="almanac__caption mono reveal">观象台数据每日黄昏更新一次 · 末次校准 18:42</p>
+			</div>
+		</section>
+
+		<!-- ====================== 夜签须知 ====================== -->
+		<section class="section" id="visa" aria-labelledby="visa-title">
+			<div class="shell">
+				<div class="section__head reveal">
+					<span class="dossier">
+						<svg class="dossier__seal" width="18" height="18" viewBox="0 0 18 18"><rect x="2" y="2" width="14" height="14" rx="2" stroke="var(--brass)" fill="none"/><path d="M5 9l2.5 2.5L13 6" stroke="var(--brass)" stroke-width="1.2" fill="none"/></svg>
+						<span class="dossier__vol">卷 叁</span>
+						<span class="dossier__name">Before You Sleep</span>
+					</span>
+					<h2 id="visa-title">如何获得一张夜签</h2>
+					<p class="lede">夜签是夜游局签发的通行凭证。四步即可办理，全程无需醒着。</p>
+				</div>
+
+				<div class="visa__grid">
+					<ol class="steps">
+						<li class="step reveal"><span class="step__no">壹</span><div><h3>选定路线</h3><p>在上方目的地中，挑一处今夜想去的地方。拿不定主意时，可交给情绪筛选器。</p></div></li>
+						<li class="step reveal" data-delay="1"><span class="step__no">贰</span><div><h3>申请夜签</h3><p>留下你的名字，以及一个愿望作担保。本局不查验真伪，只查验是否真心。</p></div></li>
+						<li class="step reveal" data-delay="2"><span class="step__no">叁</span><div><h3>校准呼吸</h3><p>跟随本局节拍器，把心跳调至梦境频率。四拍吸气，六拍呼气，直到房间变软。</p></div></li>
+						<li class="step reveal" data-delay="3"><span class="step__no">肆</span><div><h3>准时入睡</h3><p>子时前熄灯，闭眼。剩下的交给我们：闸口会在你不注意时悄悄打开。</p></div></li>
+					</ol>
+
+					<aside class="carry reveal" data-delay="1" aria-label="携带须知">
+						<div class="carry__group">
+							<div class="carry__head carry__head--yes">＋ 可随身携带</div>
+							<ul class="carry">
+								<li>一个还没说出口的问题</li>
+								<li>童年某个房间的气味</li>
+								<li>一首记不全的歌</li>
+								<li>一枚向上的硬币（仅倒置城市需要）</li>
+							</ul>
+						</div>
+						<div class="carry__group">
+							<div class="carry__head carry__head--no">－ 须留在清醒处</div>
+							<ul class="carry">
+								<li>手表与一切计时器</li>
+								<li>未还清的债务</li>
+								<li>对结局的执念</li>
+								<li>认为梦“不算数”的想法</li>
+							</ul>
+						</div>
+					</aside>
+				</div>
+			</div>
+		</section>
+
+		<!-- ====================== 旅人手记 ====================== -->
+		<section class="section" id="logs" aria-labelledby="logs-title">
+			<div class="shell">
+				<div class="section__head reveal">
+					<span class="dossier">
+						<svg class="dossier__seal" width="18" height="18" viewBox="0 0 18 18"><circle cx="9" cy="9" r="8" stroke="var(--patina)" fill="none"/><path d="M6 9h6M9 6v6" stroke="var(--patina)" stroke-width="0.9"/></svg>
+						<span class="dossier__vol">卷 肆</span>
+						<span class="dossier__name">Travelers' Logs</span>
+					</span>
+					<h2 id="logs-title">归来者说</h2>
+					<p class="lede">以下手记摘自本局存档，均经当事旅人许可、并由值夜员盖章存证。</p>
+				</div>
+
+				<div class="logs">
+					<figure class="log reveal">
+						<blockquote class="log__quote">我在会下雨的图书馆里找到了那本书，醒来却怎么也想不起书名。但雨声留了下来，陪了我一整天。</blockquote>
+						<figcaption class="log__meta"><b>旅人 No.0412</b><br>路线 · 雨之图书馆<br>状态 · 已盖章</figcaption>
+						<span class="stamp stamp--patina">夜游局<br>已盖章<br>0412</span>
+					</figure>
+					<figure class="log reveal" data-delay="1">
+						<blockquote class="log__quote">月球海岸的潮水退去时，我听见了已故祖母哼的调子。就为这一句，值这趟。</blockquote>
+						<figcaption class="log__meta"><b>旅人 No.0088</b><br>路线 · 月球海岸<br>状态 · 已盖章</figcaption>
+						<span class="stamp stamp--patina">夜游局<br>已盖章<br>0088</span>
+					</figure>
+					<figure class="log reveal" data-delay="2">
+						<blockquote class="log__quote">倒置城市太上头了。下次我要带上朋友，一起朝天空摔下去。请帮我留两个名额。</blockquote>
+						<figcaption class="log__meta"><b>旅人 No.0291</b><br>路线 · 倒置城市<br>状态 · 候补转正</figcaption>
+						<span class="stamp">夜游局<br>候补<br>0291</span>
+					</figure>
+				</div>
+			</div>
+		</section>
+
+		<!-- ====================== 结尾 / 页脚 ====================== -->
+		<section class="outro" aria-labelledby="outro-title">
+			<div class="shell">
+				<h2 id="outro-title" class="outro__big reveal">我们在子时，<br><span class="glow">与你相见</span>。</h2>
+				<p class="outro__en reveal" data-delay="1">We'll meet you at midnight.</p>
+
+				<form class="subscribe reveal" data-delay="1" id="subscribe">
+					<p>登记你的梦境邮路，本局每夜为你寄出明日路线。</p>
+					<div class="field">
+						<input type="email" id="email" name="email" placeholder="你常用的清醒地址（邮箱）" aria-label="邮箱地址" required />
+						<button class="btn btn--primary" type="submit">登记 <span class="arrow">→</span></button>
+					</div>
+					<span class="subscribe__ack" id="ack" role="status" aria-live="polite"></span>
+				</form>
+			</div>
+
+			<footer class="footer">
+				<div class="shell">
+					<div class="footer__cols">
+						<div class="footer__brand">
+							<span class="brand__cn">夜游局</span>
+							<p>梦境路线管理署。为每一位沉睡的旅人编排夜间出行，自子时起受理，寅时停摆。</p>
+						</div>
+						<div class="footer__col">
+							<h4>路线</h4>
+							<ul>
+								<li><a href="#destinations">月球海岸散步</a></li>
+								<li><a href="#destinations">会下雨的图书馆</a></li>
+								<li><a href="#destinations">漂浮温室列车</a></li>
+								<li><a href="#destinations">倒置城市</a></li>
+							</ul>
+						</div>
+						<div class="footer__col">
+							<h4>本局</h4>
+							<ul>
+								<li><span>地址 · 你最近一次做梦的地方</span></li>
+								<li><span>受理 · 子时至寅时</span></li>
+								<li><a href="#forecast">观象台通报</a></li>
+								<li><a href="#logs">旅人手记</a></li>
+							</ul>
+						</div>
+						<div class="footer__col">
+							<h4>条款</h4>
+							<ul>
+								<li><a href="#visa">夜签须知</a></li>
+								<li><span>携带与禁忌</span></li>
+								<li><span>清醒后免责说明</span></li>
+								<li><span>梦境退换政策</span></li>
+							</ul>
+						</div>
+					</div>
+					<div class="footer__fine">
+						<span>© 夤夜 · 夜游局保留在你醒来后删除一切的权利。</span>
+						<span>梦境一经签发，概不退换。</span>
+					</div>
+				</div>
+			</footer>
+		</section>
+	</main>
+
+	<script>
+		/* ============================================================
+		   夜游局 · 交互脚本（原生 JS，无依赖）
+		   ------------------------------------------------------------
+		   1. 启用渐进增强标记   2. 局内时钟   3. 星空 Canvas
+		   4. 翻牌航班表          5. 情绪筛选   6. 行程计数
+		   7. 滚动揭示 + 导航高亮 8. 移动菜单   9. 首屏视差/辉光  10. 订阅
+		   ============================================================ */
+		(function () {
+			"use strict";
+			var root = document.documentElement;
+			root.classList.add("js"); // 渐进增强：有 JS 才启用揭示/隐藏
+			var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+			/* —— 2. 局内时钟（每秒刷新，营造“机构正在运转”）—— */
+			var clocks = document.querySelectorAll("#bureauClock, .bureauClock");
+			function tick() {
+				var d = new Date();
+				var t = ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
+				clocks.forEach(function (c) { c.textContent = t; });
+			}
+			tick();
+			setInterval(tick, 1000 * 20);
+
+			/* —— 3. 星空 Canvas：缓慢闪烁 + 偶发流星 —— */
+			(function starfield() {
+				var canvas = document.getElementById("starfield");
+				if (!canvas) return;
+				var ctx = canvas.getContext("2d");
+				var dpr = Math.min(window.devicePixelRatio || 1, 2);
+				var stars = [], meteor = null, w = 0, h = 0;
+
+				function resize() {
+					// 注意：clientWidth/clientHeight 为只读，严格模式下不可赋值。
+					// Canvas 的显示尺寸由 CSS（position:fixed; inset:0）铺满视口，
+					// 这里只需按视口尺寸设置绘图缓冲区分辨率。
+					w = window.innerWidth;
+					h = window.innerHeight;
+					canvas.width = w * dpr; canvas.height = h * dpr;
+					ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+					// 星数随屏幕面积自适应，移动端更少以保证流畅
+					var count = Math.min(220, Math.round(w * h / 7000));
+					stars = [];
+					for (var i = 0; i < count; i++) {
+						stars.push({
+							x: Math.random() * w, y: Math.random() * h,
+							r: Math.random() * 1.3 + 0.2,
+							base: Math.random() * 0.5 + 0.2,
+							tw: Math.random() * 0.02 + 0.004,
+							ph: Math.random() * Math.PI * 2,
+							hue: Math.random() > 0.82 ? 184 : 250
+						});
+					}
+				}
+
+				function draw(now) {
+					ctx.clearRect(0, 0, w, h);
+					for (var i = 0; i < stars.length; i++) {
+						var s = stars[i];
+						var a = reduce ? s.base : s.base + Math.sin(now * s.tw + s.ph) * 0.28;
+						a = Math.max(0.05, a);
+						ctx.beginPath();
+						ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+						ctx.fillStyle = "oklch(0.95 0.04 " + s.hue + " / " + a.toFixed(3) + ")";
+						ctx.fill();
+					}
+					// 偶发流星（静态偏好下不出现）
+					if (!reduce) {
+						if (!meteor && Math.random() < 0.004) {
+							meteor = { x: Math.random() * w * 0.7 + w * 0.2, y: Math.random() * h * 0.4, len: 0, life: 0, max: 60 + Math.random() * 40 };
+						}
+						if (meteor) {
+							meteor.life++;
+							meteor.x += 6; meteor.y += 3.4; meteor.len = Math.min(meteor.len + 5, 120);
+							var g = ctx.createLinearGradient(meteor.x, meteor.y, meteor.x - meteor.len, meteor.y - meteor.len * 0.56);
+							g.addColorStop(0, "oklch(0.97 0.05 95 / 0.9)");
+							g.addColorStop(1, "oklch(0.9 0.05 95 / 0)");
+							ctx.strokeStyle = g; ctx.lineWidth = 1.4;
+							ctx.beginPath();
+							ctx.moveTo(meteor.x, meteor.y);
+							ctx.lineTo(meteor.x - meteor.len, meteor.y - meteor.len * 0.56);
+							ctx.stroke();
+							if (meteor.life > meteor.max) meteor = null;
+						}
+					}
+					raf = requestAnimationFrame(draw);
+				}
+
+				var raf;
+				resize();
+				window.addEventListener("resize", resize);
+				if (reduce) { draw(0); } // 静态绘制一次
+				else { raf = requestAnimationFrame(draw); }
+			})();
+
+			/* —— 4. 翻牌航班表 —— */
+			(function board() {
+				var host = document.getElementById("boardRows");
+				if (!host) return;
+				var flights = [
+					{ idx: "01", cn: "月球海岸", en: "Lunar Coast", gate: "闸口 01", state: "boarding", label: "登机中" },
+					{ idx: "04", cn: "雨之图书馆", en: "Rain Library", gate: "闸口 04", state: "ontime", label: "准点" },
+					{ idx: "07", cn: "温室列车", en: "Glasshouse", gate: "闸口 07", state: "waitlist", label: "候补" },
+					{ idx: "02", cn: "午夜植物园", en: "Night Garden", gate: "闸口 02", state: "boarding", label: "登机中" },
+					{ idx: "13", cn: "倒置城市", en: "Inverted City", gate: "闸口 13", state: "delayed", label: "延误" }
+				];
+				var states = {
+					boarding: "登机中", ontime: "准点", waitlist: "候补",
+					delayed: "延误", final: "末班召集", closed: "已截止"
+				};
+				var glyphs = "夜游局月海图书温室植物倒城ABCDEF登机准点候补延误";
+
+				host.innerHTML = flights.map(function (f) {
+					return '<div class="board__row">' +
+						'<span class="board__idx">' + f.idx + '</span>' +
+						'<span class="board__route">' + f.cn + '<span class="en">' + f.en + '</span></span>' +
+						'<span class="board__gate">' + f.gate + '</span>' +
+						'<span class="flap" data-state="' + f.state + '">' + f.label + '</span>' +
+						'</div>';
+				}).join("");
+
+				var flaps = host.querySelectorAll(".flap");
+
+				// 翻牌动画：逐字滚动到目标文字
+				function flip(el, target, state) {
+					if (reduce) { el.textContent = target; el.setAttribute("data-state", state); return; }
+					el.setAttribute("data-state", state);
+					var frame = 0, total = 14;
+					var timer = setInterval(function () {
+						frame++;
+						if (frame >= total) {
+							clearInterval(timer);
+							el.textContent = target;
+							return;
+						}
+						var s = "";
+						for (var i = 0; i < target.length; i++) {
+							s += glyphs[Math.floor(Math.random() * glyphs.length)];
+						}
+						el.textContent = s;
+					}, 45);
+				}
+
+				// 每隔数秒，随机挑一行翻到新状态，让航班表“活着”
+				if (!reduce) {
+					var keys = Object.keys(states);
+					setInterval(function () {
+						var el = flaps[Math.floor(Math.random() * flaps.length)];
+						var k = keys[Math.floor(Math.random() * keys.length)];
+						flip(el, states[k], k);
+					}, 3600);
+				}
+			})();
+
+			/* —— 5. 情绪筛选器 —— */
+			(function filter() {
+				var chips = document.querySelectorAll(".chip");
+				var plates = Array.prototype.slice.call(document.querySelectorAll("#plates .plate"));
+				var count = document.getElementById("filterCount");
+				if (!chips.length) return;
+
+				chips.forEach(function (chip) {
+					chip.addEventListener("click", function () {
+						chips.forEach(function (c) { c.classList.remove("is-active"); c.setAttribute("aria-pressed", "false"); });
+						chip.classList.add("is-active");
+						chip.setAttribute("aria-pressed", "true");
+						var mood = chip.getAttribute("data-mood");
+						var shown = 0;
+						plates.forEach(function (p) {
+							var ok = mood === "all" || (" " + p.getAttribute("data-moods") + " ").indexOf(" " + mood + " ") > -1;
+							if (ok) {
+								shown++;
+								p.style.display = "";            // 先回到布局
+								requestAnimationFrame(function () { p.classList.remove("is-hidden"); }); // 下一帧淡入
+							} else {
+								p.classList.add("is-hidden");    // 触发淡出 + 模糊 + 缩放
+								// 动画结束后移出布局，使网格重新紧凑排布（避免留白空洞）
+								setTimeout(function () { if (p.classList.contains("is-hidden")) p.style.display = "none"; }, 420);
+							}
+						});
+						count.textContent = mood === "all"
+							? "今夜 " + shown + " 条路线开放"
+							: "符合心情的路线 " + shown + " 条";
+					});
+				});
+			})();
+
+			/* —— 6. 行程计数（“申请此行”）—— */
+			(function passage() {
+				var box = document.getElementById("passage");
+				var nEl = document.getElementById("passageN");
+				var n = 0;
+				document.querySelectorAll(".apply").forEach(function (btn) {
+					btn.addEventListener("click", function () {
+						var added = btn.classList.toggle("is-added");
+						if (added) {
+							n++;
+							btn.lastChild.textContent = " 已列入今夜行程";
+							btn.querySelector(".plus").textContent = "✓";
+						} else {
+							n = Math.max(0, n - 1);
+							btn.lastChild.textContent = " 申请此行";
+							btn.querySelector(".plus").textContent = "＋";
+						}
+						nEl.textContent = n;
+						if (box) box.hidden = n === 0;
+						nEl.classList.add("bump");
+						setTimeout(function () { nEl.classList.remove("bump"); }, 320);
+					});
+				});
+			})();
+
+			/* —— 7. 滚动揭示 + 导航当前区高亮 ——
+			   采用基于滚动位置的检测（而非 IntersectionObserver）：
+			   在隐藏标签页 / 无头渲染器中 IO 可能从不回调，导致内容空白；
+			   滚动位置检测在任何环境下都可靠，且仍保留逐项揭示的节奏。 */
+			(function reveal() {
+				var items = Array.prototype.slice.call(document.querySelectorAll(".reveal"));
+				var links = document.querySelectorAll(".nav__link");
+				var map = {};
+				links.forEach(function (l) { map[l.getAttribute("href").slice(1)] = l; });
+				var sections = Array.prototype.slice.call(document.querySelectorAll("section[id]"));
+
+				if (reduce) { items.forEach(function (el) { el.classList.add("is-visible"); }); }
+
+				var ticking = false;
+				function check() {
+					ticking = false;
+					var vh = window.innerHeight || 800;
+					if (!reduce) {
+						for (var i = items.length - 1; i >= 0; i--) {
+							if (items[i].getBoundingClientRect().top < vh * 0.9) {
+								items[i].classList.add("is-visible");
+								items.splice(i, 1); // 已揭示者移出队列，后续检测更轻
+							}
+						}
+					}
+					// 导航：以视口中线所在区块为“当前区”
+					var mid = vh * 0.5, current = null;
+					sections.forEach(function (s) {
+						var r = s.getBoundingClientRect();
+						if (r.top <= mid && r.bottom >= mid) current = s.id;
+					});
+					if (current && map[current]) {
+						links.forEach(function (l) { l.classList.remove("is-active"); });
+						map[current].classList.add("is-active");
+					}
+				}
+				function onScroll() { if (!ticking) { ticking = true; requestAnimationFrame(check); } }
+				window.addEventListener("scroll", onScroll, { passive: true });
+				window.addEventListener("resize", onScroll, { passive: true });
+				check(); // 首屏内容立即揭示
+				// 兜底：极端环境（无 rAF / 无尺寸）下也确保最终全部可见
+				setTimeout(function () { items.forEach(function (el) { el.classList.add("is-visible"); }); }, 2500);
+			})();
+
+			/* —— 8. 导航吸顶态 + 移动菜单 —— */
+			(function navState() {
+				var nav = document.getElementById("nav");
+				var onScroll = function () { nav.classList.toggle("is-stuck", window.scrollY > 24); };
+				onScroll();
+				window.addEventListener("scroll", onScroll, { passive: true });
+
+				var burger = document.getElementById("burger");
+				var menu = document.getElementById("menu");
+				function setMenu(open) {
+					menu.classList.toggle("is-open", open);
+					burger.setAttribute("aria-expanded", String(open));
+					burger.setAttribute("aria-label", open ? "关闭菜单" : "打开菜单");
+					document.body.style.overflow = open ? "hidden" : "";
+				}
+				burger.addEventListener("click", function () { setMenu(!menu.classList.contains("is-open")); });
+				menu.querySelectorAll("a").forEach(function (a) { a.addEventListener("click", function () { setMenu(false); }); });
+				document.addEventListener("keydown", function (e) { if (e.key === "Escape") setMenu(false); });
+			})();
+
+			/* —— 9. 首屏视差 + 指针辉光（仅精确指针、非降级）—— */
+			(function heroParallax() {
+				if (reduce || !window.matchMedia("(pointer:fine)").matches) return;
+				var hero = document.querySelector(".hero");
+				var moon = document.querySelector(".moon");
+				var glow = document.getElementById("cursorGlow");
+				if (!hero) return;
+				var tx = 0, ty = 0, raf = null;
+
+				function move(e) {
+					var r = hero.getBoundingClientRect();
+					if (e.clientY > r.bottom) { glow.style.opacity = 0; return; }
+					tx = (e.clientX / window.innerWidth - 0.5);
+					ty = (e.clientY / window.innerHeight - 0.5);
+					glow.style.opacity = 1;
+					glow.style.transform = "translate(" + e.clientX + "px," + e.clientY + "px) translate(-50%,-50%) scale(1)";
+					if (!raf) raf = requestAnimationFrame(apply);
+				}
+				function apply() {
+					if (moon) moon.style.transform = "translate(" + (tx * -26) + "px," + (ty * -18) + "px)";
+					raf = null;
+				}
+				window.addEventListener("pointermove", move);
+				hero.addEventListener("pointerleave", function () { glow.style.opacity = 0; });
+			})();
+
+			/* —— 10. 订阅梦境邮路 —— */
+			(function subscribe() {
+				var form = document.getElementById("subscribe");
+				var ack = document.getElementById("ack");
+				if (!form) return;
+				form.addEventListener("submit", function (e) {
+					e.preventDefault();
+					var input = document.getElementById("email");
+					if (!input.value || input.validity.typeMismatch || !input.validity.valid) {
+						ack.textContent = "请留下一个能在清醒时收信的地址。";
+						ack.style.color = "var(--mood-giddy)";
+						input.focus();
+						return;
+					}
+					ack.style.color = "var(--patina-hi)";
+					ack.textContent = "已登记。本局将于今夜寄出明日路线，请注意梦中的信箱。";
+					form.reset();
+				});
+			})();
+		})();
+	</script>
+</body>
+</html>

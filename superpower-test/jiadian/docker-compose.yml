@@ -1,0 +1,45 @@
+x-app-env: &app-env
+  DJANGO_DEBUG: "1"
+  DJANGO_ALLOWED_HOSTS: "localhost,127.0.0.1,0.0.0.0"
+  DB_NAME: home_appliances
+  DB_USER: root
+  DB_PASSWORD: "1234"
+  DB_HOST: host.docker.internal
+  DB_PORT: "3306"
+  REDIS_HOST: host.docker.internal
+  REDIS_PORT: "6379"
+  REDIS_CACHE_DB: "9"
+  CELERY_BROKER_URL: redis://host.docker.internal:6379/2
+  CELERY_RESULT_BACKEND: redis://host.docker.internal:6379/1
+  # AI 智能客服配置（API Key 请在 Django admin 中设置，此处仅为可选默认值）
+  # AI_DEFAULT_PROVIDER: "openai"
+
+services:
+  web:
+    build: .
+    container_name: jiadian-web
+    restart: unless-stopped
+    environment:
+      <<: *app-env
+      RUN_MIGRATIONS: "1"
+    ports:
+      - "8000:8000"
+    volumes:
+      - media_data:/app/media
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  celery-worker:
+    build: .
+    container_name: jiadian-celery-worker
+    restart: unless-stopped
+    command: celery -A celery_tasks.tasks worker --loglevel=info
+    environment:
+      <<: *app-env
+    volumes:
+      - media_data:/app/media
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+volumes:
+  media_data:
