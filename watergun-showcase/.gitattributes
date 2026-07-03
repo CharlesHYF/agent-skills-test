@@ -1,0 +1,10 @@
+# 统一按 LF 处理文本, 二进制资源不做行尾转换
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.glb binary
+*.gltf binary
+*.hdr binary

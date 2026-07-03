@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="zh-CN">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>玩具水枪 · 组件分割展示</title>
+		<link rel="stylesheet" href="/src/styles.css" />
+	</head>
+	<body>
+		<!-- 3D 画布: 固定铺满视口, 作为内容背景层 -->
+		<canvas id="scene"></canvas>
+		<!-- DOM 叠层: 标题、拆解控制条、标注、加载态 -->
+		<div id="overlay"></div>
+		<script type="module" src="/src/main.ts"></script>
+	</body>
+</html>
