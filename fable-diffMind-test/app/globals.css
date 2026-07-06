@@ -1,0 +1,101 @@
+/*
+ * 文件作用：全局样式 —— Tailwind 指令、设计系统 CSS 变量、通用发光/玻璃拟态效果、nomotion 兜底
+ * 创建日期：2026-07-07
+ */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* 设计系统色板（Cyber Tech x Premium Hardware） */
+  --bg-deep: #0A0A0F;
+  --bg-graphite: #0F0F1A;
+  --accent-cyan: #00D4FF;
+  --accent-violet: #7B2FFF;
+  --text-primary: #F0F4FF;
+  --text-secondary: #8892A4;
+  --panel-metal: #2A2A3E;
+}
+
+html {
+  background: var(--bg-deep);
+  color: var(--text-primary);
+  scrollbar-color: var(--panel-metal) var(--bg-deep);
+}
+
+body {
+  overflow-x: hidden;
+}
+
+::selection {
+  background: rgba(0, 212, 255, 0.35);
+  color: #fff;
+}
+
+/* nomotion 静态模式：关闭所有 CSS 动画与过渡，页面呈现终态 */
+[data-nomotion] *,
+[data-nomotion] *::before,
+[data-nomotion] *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+@layer components {
+  /* 玻璃拟态面板 */
+  .glass-panel {
+    background: rgba(15, 15, 26, 0.6);
+    border: 1px solid rgba(136, 146, 164, 0.15);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+  }
+
+  /* 霓虹渐变文字 */
+  .text-gradient-neon {
+    background: linear-gradient(120deg, var(--accent-cyan) 0%, #7db8ff 45%, var(--accent-violet) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  /* 细描边发光卡片的公共 hover 基座 */
+  .glow-border {
+    border: 1px solid rgba(136, 146, 164, 0.18);
+    transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
+  }
+  .glow-border:hover {
+    border-color: rgba(0, 212, 255, 0.65);
+    box-shadow: 0 0 24px rgba(0, 212, 255, 0.12), inset 0 0 16px rgba(0, 212, 255, 0.04);
+  }
+}
+
+/* CTA 呼吸光晕（Buy Now 持续脉冲） */
+@keyframes pulse-glow {
+  0%, 100% { box-shadow: 0 0 18px rgba(0, 212, 255, 0.35), 0 0 46px rgba(123, 47, 255, 0.18); }
+  50% { box-shadow: 0 0 30px rgba(0, 212, 255, 0.6), 0 0 70px rgba(123, 47, 255, 0.35); }
+}
+.animate-pulse-glow {
+  animation: pulse-glow 2.6s ease-in-out infinite;
+}
+
+/* 价格轻微脉冲缩放 */
+@keyframes pulse-scale {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.04); }
+}
+.animate-pulse-scale {
+  animation: pulse-scale 2.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* 网格扫描背景（Key Highlights 区） */
+.bg-cyber-grid {
+  background-image:
+    linear-gradient(rgba(0, 212, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 212, 255, 0.05) 1px, transparent 1px);
+  background-size: 44px 44px;
+}
+
+/* Swiper 评价轮播：卡片等高 */
+.reviews-swiper .swiper-slide {
+  height: auto;
+}

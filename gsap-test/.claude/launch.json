@@ -1,0 +1,17 @@
+{
+	"version": "0.0.1",
+	"configurations": [
+		{
+			"name": "fable-diffmind-dev",
+			"runtimeExecutable": "npm",
+			"runtimeArgs": ["--prefix", "../fable-diffMind-test", "run", "dev", "--", "-p", "3211"],
+			"port": 3211
+		},
+		{
+			"name": "terport-dev",
+			"runtimeExecutable": "npm",
+			"runtimeArgs": ["--prefix", "../diffMind-test", "run", "dev", "--", "-p", "5178"],
+			"port": 5178
+		}
+	]
+}

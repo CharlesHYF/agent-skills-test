@@ -2,16 +2,40 @@
   "version": "0.0.1",
   "configurations": [
     {
+      "name": "fable-diffmind-test",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "fable-diffMind-test", "run", "dev", "--", "-p", "3211"],
+      "port": 3211
+    },
+    {
       "name": "terport-showcase",
-      "runtimeExecutable": "npx",
-      "runtimeArgs": ["vite", "terport-showcase", "--port", "5173", "--strictPort"],
-      "port": 5173
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "diffMind-test", "run", "dev", "--", "-p", "3210"],
+      "port": 3210
     },
     {
       "name": "watergun-showcase",
       "runtimeExecutable": "npx",
       "runtimeArgs": ["vite", "watergun-showcase", "--port", "5174", "--strictPort"],
       "port": 5174
+    },
+    {
+      "name": "gsap-three-showcase",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["vite", "gsap-three-showcase", "--port", "5175", "--strictPort"],
+      "port": 5175
+    },
+    {
+      "name": "coffee-machine-showcase",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["-m", "http.server", "5176", "--directory", "coffee-machine-showcase"],
+      "port": 5176
+    },
+    {
+      "name": "gsap-test",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["-m", "http.server", "5177", "--directory", "gsap-test"],
+      "port": 5177
     }
   ]
 }
