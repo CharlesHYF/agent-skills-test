@@ -1,8 +1,8 @@
 # Design
 
-## Concepto
+## Concepto (v2 · "El amanecer programado")
 
-	"De la noche a la mañana": la página es una línea de tiempo. Acto I (noche, grafito profundo, el LCD y la placa son las únicas luces) → Acto II (alba, ámbar, el café sube por la jarra) → Acto III (mañana, porcelana cálida, 14 tazas compartidas). El color de fondo cuenta la hora.
+	La página es una película corta y el scroll es el tiempo: un timecode fijo (esquina inferior izquierda) avanza de 23:00 a 7:00 mientras se recorre la página, y vuelve a 23:00 en el cierre ("Esta noche, prográmala."). Escenas con marcas horarias (23:00 La víspera / interludio nocturno pin con "12 h" gigante / 06:40 El ciclo con video scrubbed a pantalla completa y numeral 4→14 / 07:00 La placa / 07:04 La mañana). La ficha técnica se compone como créditos de cierre y las reseñas reales como críticas. Media a sangre completa con grade cinematográfico (viñeta + scrims), tipografía display hasta 21rem en numerales-objeto.
 
 ## Color (OKLCH)
 
