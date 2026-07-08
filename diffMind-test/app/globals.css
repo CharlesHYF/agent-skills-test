@@ -1,0 +1,71 @@
+/**
+ * 文件作用：全局样式 —— Tailwind 指令 + 赛博主题基底、滚动条、通用工具类。
+ * 创建日期：2026-07-06
+ */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+	--background: #0a0a0f;
+	--foreground: #f0f4ff;
+}
+
+html {
+	/* 由 Lenis 接管平滑滚动，关闭原生 smooth 以免冲突 */
+	scroll-behavior: auto;
+}
+
+body {
+	color: var(--foreground);
+	background: var(--background);
+	font-family: var(--font-sans), Arial, Helvetica, sans-serif;
+	overflow-x: hidden;
+	-webkit-font-smoothing: antialiased;
+}
+
+/* Lenis 平滑滚动所需基础样式 */
+html.lenis,
+html.lenis body {
+	height: auto;
+}
+.lenis.lenis-smooth {
+	scroll-behavior: auto !important;
+}
+.lenis.lenis-stopped {
+	overflow: hidden;
+}
+
+/* 深色滚动条 */
+::-webkit-scrollbar {
+	width: 10px;
+}
+::-webkit-scrollbar-track {
+	background: #0a0a0f;
+}
+::-webkit-scrollbar-thumb {
+	background: #2a2a3e;
+	border-radius: 8px;
+}
+::-webkit-scrollbar-thumb:hover {
+	background: #2f80ff;
+}
+
+@layer utilities {
+	.text-balance {
+		text-wrap: balance;
+	}
+	/* 蓝紫渐变文字 */
+	.text-gradient {
+		background: linear-gradient(120deg, #2f80ff 0%, #59d3ff 55%, #cbff2e 100%);
+		-webkit-background-clip: text;
+		background-clip: text;
+		-webkit-text-fill-color: transparent;
+	}
+	/* 玻璃拟态面板 */
+	.glass {
+		background: rgba(16, 18, 25, 0.6);
+		backdrop-filter: blur(20px);
+		border: 1px solid rgba(47, 128, 255, 0.14);
+	}
+}
