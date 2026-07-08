@@ -1,0 +1,201 @@
+/*
+ * 文件作用：全局样式与设计系统 —— Tailwind v4 主题令牌、字体、基础重置、复用工具类。
+ *           配色锚定 TERPORT Z11 实机：深空黑 + 靛蓝(键帽) + 霓虹青柠(Esc/空格) 招牌色，
+ *           RGB 彩虹仅保留给 RGB 展示区，避免全站廉价发光。
+ * 创建日期：2026-07-06
+ */
+
+@import "tailwindcss";
+
+/* 变量字体（自托管，含 Latin Extended，保证 Ñ á é í ó ú ü 正常渲染） */
+@import "@fontsource-variable/space-grotesk";
+@import "@fontsource-variable/inter";
+
+@theme {
+	/* 背景层次 */
+	--color-base: #08090d;
+	--color-elevated: #0f1119;
+	--color-panel: #14161f;
+
+	/* 招牌色：霓虹青柠（实机 Esc/空格键颜色） */
+	--color-lime: #c8f94a;
+	--color-lime-bright: #ddff6a;
+	--color-lime-dim: #9bc61f;
+
+	/* 次强调：靛蓝（实机键帽颜色） */
+	--color-indigo: #5b5bf0;
+	--color-indigo-deep: #23245f;
+
+	/* RGB 彩虹端点（仅 RGB 区使用） */
+	--color-rgbcyan: #00e5ff;
+	--color-rgbmagenta: #ff2e97;
+	--color-rgbpurple: #8b5cf6;
+
+	/* 文字 */
+	--color-ink: #f4f6fb;
+	--color-ink-muted: #9297ac;
+	--color-ink-faint: #5c6076;
+
+	/* 描边 */
+	--color-line: rgba(255, 255, 255, 0.08);
+	--color-line-strong: rgba(255, 255, 255, 0.16);
+
+	/* 字体族 */
+	--font-display: "Space Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
+	--font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+}
+
+/* ===== 基础重置 ===== */
+* {
+	-webkit-font-smoothing: antialiased;
+	text-rendering: optimizeLegibility;
+}
+
+html {
+	scroll-behavior: smooth;
+	/* 供锚点跳转让出粘性导航高度 */
+	scroll-padding-top: 5rem;
+}
+
+body {
+	margin: 0;
+	background-color: var(--color-base);
+	color: var(--color-ink);
+	font-family: var(--font-sans);
+	overflow-x: hidden;
+	/* 全局氛围光晕（极克制，静态径向渐变，不做动画开销） */
+	background-image:
+		radial-gradient(60rem 40rem at 15% -5%, rgba(91, 91, 240, 0.12), transparent 60%),
+		radial-gradient(50rem 40rem at 95% 8%, rgba(200, 249, 74, 0.08), transparent 55%);
+	background-attachment: fixed;
+}
+
+/* 尊重减少动效偏好：关闭平滑滚动，交由 JS 侧同步降级 */
+@media (prefers-reduced-motion: reduce) {
+	html {
+		scroll-behavior: auto;
+	}
+}
+
+::selection {
+	background: var(--color-lime);
+	color: #0a0a0a;
+}
+
+/* 自定义滚动条（暗色和谐） */
+::-webkit-scrollbar {
+	width: 10px;
+}
+::-webkit-scrollbar-track {
+	background: var(--color-base);
+}
+::-webkit-scrollbar-thumb {
+	background: #24262f;
+	border-radius: 999px;
+	border: 2px solid var(--color-base);
+}
+::-webkit-scrollbar-thumb:hover {
+	background: #33353f;
+}
+
+/* ===== 复用工具类 ===== */
+
+/* 玻璃拟态卡片 */
+.glass {
+	background: rgba(255, 255, 255, 0.035);
+	backdrop-filter: blur(16px);
+	-webkit-backdrop-filter: blur(16px);
+	border: 1px solid var(--color-line);
+}
+
+/* RGB 彩虹渐变 */
+.rgb-gradient {
+	background: linear-gradient(90deg, #00e5ff, #8b5cf6, #ff2e97);
+}
+
+/* 招牌青柠→靛蓝渐变（品牌主渐变） */
+.brand-gradient {
+	background: linear-gradient(100deg, #c8f94a 0%, #8ee06a 45%, #5b5bf0 100%);
+}
+
+.text-gradient-brand {
+	background: linear-gradient(100deg, #ddff6a 0%, #5b5bf0 130%);
+	-webkit-background-clip: text;
+	background-clip: text;
+	color: transparent;
+}
+
+/* 大标题排印 */
+.display {
+	font-family: var(--font-display);
+	font-weight: 600;
+	letter-spacing: -0.02em;
+	line-height: 1.02;
+}
+
+/* 小标题眉标 */
+.kicker {
+	font-family: var(--font-display);
+	font-weight: 600;
+	letter-spacing: 0.22em;
+	text-transform: uppercase;
+	font-size: 0.75rem;
+	color: var(--color-lime);
+}
+
+/* ===== S5 RGB 灯效（CSS 动画驱动的键盘氛围光） ===== */
+@keyframes rgb-rainbow {
+	to {
+		filter: hue-rotate(360deg);
+	}
+}
+@keyframes rgb-breathe {
+	0%,
+	100% {
+		opacity: 0.25;
+	}
+	50% {
+		opacity: 1;
+	}
+}
+@keyframes rgb-wave {
+	0% {
+		background-position: 0% 50%;
+	}
+	100% {
+		background-position: 200% 50%;
+	}
+}
+
+.fx-rainbow {
+	animation: rgb-rainbow 6s linear infinite;
+}
+.fx-breathe {
+	animation: rgb-breathe 3s ease-in-out infinite;
+}
+.fx-wave {
+	background-size: 200% 200%;
+	animation: rgb-wave 4s linear infinite;
+}
+.fx-ripple {
+	animation: rgb-breathe 1.6s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+	.fx-rainbow,
+	.fx-breathe,
+	.fx-wave,
+	.fx-ripple {
+		animation: none;
+	}
+}
+
+/* GSAP 入场前的初始隐藏态（防首帧闪现；减少动效时强制可见） */
+.gsap-fade {
+	opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+	.gsap-fade {
+		opacity: 1 !important;
+		transform: none !important;
+	}
+}
