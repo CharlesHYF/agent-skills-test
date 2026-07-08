@@ -1,0 +1,536 @@
+/* 文件作用: 全站样式 - 设计令牌(夜/晨双幕), 版式, 分节布局, 动效基础态 */
+/* 创建日期: 2026-07-08 */
+
+/* ============ 令牌 ============ */
+:root {
+	--night: oklch(0.17 0.012 260);
+	--night-2: oklch(0.22 0.014 260);
+	--steel: oklch(0.87 0.006 250);
+	--steel-dim: oklch(0.72 0.008 250);
+	--ember: oklch(0.62 0.14 55);
+	--ember-deep: oklch(0.5 0.13 50);
+	--morning: oklch(0.965 0.008 75);
+	--morning-2: oklch(0.925 0.012 75);
+	--ink: oklch(0.24 0.02 60);
+	--ink-dim: oklch(0.42 0.02 60);
+
+	--font-display: 'Bitter Variable', Georgia, serif;
+	--font-body: 'Archivo Variable', system-ui, sans-serif;
+
+	--space-act: clamp(5rem, 12vh, 10rem);
+	--space-block: clamp(2.5rem, 6vh, 4.5rem);
+	--radius: 14px;
+	--container: 1200px;
+
+	/* z 轴语义层级 */
+	--z-nav: 100;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+/* 注意: 不用 CSS smooth 滚动 - 平滑由 Lenis 负责, 且 CSS smooth 会让锚点跳转在冻结 RAF 的环境下卡死 */
+body {
+	font-family: var(--font-body);
+	background: var(--night);
+	color: var(--steel);
+	line-height: 1.6;
+	transition: background-color 0.9s ease, color 0.9s ease;
+	overflow-x: hidden;
+}
+
+/* 晨幕主题: JS 依据视口内的 act-morning 分节切换 */
+body[data-theme='morning'] {
+	background: var(--morning);
+	color: var(--ink);
+}
+
+img, video { display: block; max-width: 100%; }
+
+h1, h2, h3 {
+	font-family: var(--font-display);
+	font-weight: 650;
+	line-height: 1.12;
+	letter-spacing: -0.02em;
+	text-wrap: balance;
+}
+
+h2 { font-size: clamp(2rem, 4.2vw, 3.4rem); }
+h3 { font-size: clamp(1.25rem, 2vw, 1.6rem); margin-top: 2rem; }
+
+p { max-width: 62ch; }
+
+section { padding: var(--space-act) clamp(1.25rem, 5vw, 4rem); }
+
+/* ============ 按钮 ============ */
+.btn {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+	font-family: var(--font-body);
+	font-weight: 600;
+	font-size: 1rem;
+	text-decoration: none;
+	border-radius: 999px;
+	padding: 0.8rem 1.7rem;
+	transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, background-color 0.25s ease;
+}
+
+.btn--ember {
+	background: var(--ember);
+	color: var(--night);
+}
+
+.btn--ember:hover {
+	transform: translateY(-2px);
+	box-shadow: 0 10px 30px oklch(0.62 0.14 55 / 0.35);
+}
+
+.btn--ember::after { content: '→'; font-weight: 500; }
+
+.btn--big { font-size: 1.15rem; padding: 1rem 2.2rem; }
+
+.btn--ghost {
+	border: 1px solid oklch(0.87 0.006 250 / 0.35);
+	color: var(--steel);
+	padding: 0.55rem 1.3rem;
+	font-size: 0.92rem;
+}
+
+.btn--ghost:hover { border-color: var(--ember); color: var(--ember); }
+
+body[data-theme='morning'] .btn--ghost { color: var(--ink); border-color: oklch(0.24 0.02 60 / 0.3); }
+body[data-theme='morning'] .btn--ghost:hover { color: var(--ember-deep); border-color: var(--ember-deep); }
+
+/* ============ 导航 ============ */
+.nav {
+	position: fixed;
+	inset: 0 0 auto 0;
+	z-index: var(--z-nav);
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 0.9rem clamp(1.25rem, 5vw, 4rem);
+	transition: background-color 0.4s ease, backdrop-filter 0.4s ease;
+}
+
+.nav.is-scrolled {
+	background: oklch(0.17 0.012 260 / 0.82);
+	backdrop-filter: blur(14px);
+}
+
+/* 晨幕下导航底色随主题变亮, 避免横亘的深色带 */
+body[data-theme='morning'] .nav.is-scrolled {
+	background: oklch(0.965 0.008 75 / 0.85);
+}
+
+body[data-theme='morning'] .nav__logo { color: var(--ink); }
+body[data-theme='morning'] .nav__model { color: var(--ink-dim); }
+
+.nav__brand { display: flex; align-items: baseline; gap: 0.6rem; text-decoration: none; }
+
+.nav__logo {
+	font-family: var(--font-body);
+	font-weight: 700;
+	letter-spacing: 0.18em;
+	font-size: 1.02rem;
+	color: var(--steel);
+}
+
+.nav__model {
+	font-size: 0.8rem;
+	color: var(--steel-dim);
+	letter-spacing: 0.06em;
+}
+
+/* ============ Hero (Acto I) ============ */
+.hero {
+	min-height: 100svh;
+	display: flex;
+	align-items: center;
+	padding-top: 6rem;
+}
+
+.hero__inner {
+	max-width: var(--container);
+	margin-inline: auto;
+	display: grid;
+	grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+	gap: clamp(2rem, 5vw, 4.5rem);
+	align-items: center;
+}
+
+.hero__rating {
+	font-size: 0.92rem;
+	color: var(--steel-dim);
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	margin-bottom: 1.4rem;
+}
+
+.stars { color: var(--ember); letter-spacing: 0.1em; font-size: 0.95rem; }
+.stars__half { opacity: 0.45; }
+.stars--big { font-size: 1.3rem; }
+
+.hero__title {
+	font-size: clamp(2.6rem, 6vw, 5.2rem);
+	font-weight: 700;
+}
+
+.hero__title .line { display: block; overflow: hidden; }
+.hero__title .line span { display: inline-block; }
+
+.hero__sub {
+	margin-top: 1.5rem;
+	font-size: clamp(1.02rem, 1.4vw, 1.18rem);
+	color: var(--steel-dim);
+	max-width: 46ch;
+}
+
+.hero__actions {
+	margin-top: 2.2rem;
+	display: flex;
+	align-items: center;
+	gap: 1.4rem;
+	flex-wrap: wrap;
+}
+
+.hero__price {
+	display: flex;
+	flex-direction: column;
+	font-weight: 600;
+	font-size: 1.05rem;
+	font-variant-numeric: tabular-nums;
+}
+
+.hero__price small {
+	font-weight: 400;
+	font-size: 0.78rem;
+	color: var(--steel-dim);
+}
+
+/* 深夜里亮着的厨房之窗 */
+.hero__window {
+	border-radius: var(--radius);
+	overflow: hidden;
+	box-shadow:
+		0 0 0 1px oklch(0.87 0.006 250 / 0.08),
+		0 30px 80px oklch(0 0 0 / 0.55),
+		0 0 120px oklch(0.62 0.14 55 / 0.12);
+}
+
+.hero__window .media { width: 100%; height: 100%; object-fit: cover; }
+
+/* ============ 通用分栏 ============ */
+.split {
+	max-width: var(--container);
+	margin-inline: auto;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+	gap: clamp(2rem, 6vw, 5rem);
+	align-items: center;
+}
+
+.split--reverse .split__media { order: 2; }
+.split--reverse .split__copy { order: 1; }
+
+.split__copy p { margin-top: 1.2rem; color: var(--steel-dim); }
+body[data-theme='morning'] .split__copy p { color: var(--ink-dim); }
+
+/* 媒体画框 */
+.frame {
+	position: relative;
+	border-radius: var(--radius);
+	overflow: hidden;
+	box-shadow: 0 0 0 1px oklch(0.87 0.006 250 / 0.07), 0 24px 60px oklch(0 0 0 / 0.45);
+}
+
+body[data-theme='morning'] .frame {
+	box-shadow: 0 0 0 1px oklch(0.24 0.02 60 / 0.08), 0 24px 60px oklch(0.24 0.02 60 / 0.18);
+}
+
+.frame .media { width: 100%; height: 100%; object-fit: cover; }
+
+.frame figcaption {
+	position: absolute;
+	inset: auto 0 0 0;
+	padding: 1.6rem 1.1rem 0.8rem;
+	font-size: 0.82rem;
+	color: oklch(0.95 0 0);
+	background: linear-gradient(to top, oklch(0 0 0 / 0.65), transparent);
+}
+
+.frame--ember {
+	box-shadow: 0 0 0 1px oklch(0.87 0.006 250 / 0.07), 0 24px 60px oklch(0 0 0 / 0.45), 0 0 90px oklch(0.62 0.14 55 / 0.18);
+}
+
+.frame--inset { margin-top: 2rem; max-width: 420px; }
+
+/* ============ 计数分节 (Acto II) ============ */
+.cycle { max-width: var(--container); margin-inline: auto; }
+
+.cycle__head { max-width: 60ch; }
+.cycle__head p { margin-top: 1.2rem; color: var(--steel-dim); }
+
+.cycle__counter {
+	color: var(--ember);
+	font-variant-numeric: tabular-nums;
+	display: inline-block;
+	min-width: 1.6ch;
+}
+
+.cycle__media {
+	margin-top: var(--space-block);
+	display: grid;
+	grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+	gap: clamp(1.2rem, 3vw, 2.5rem);
+	align-items: start;
+}
+
+.frame--tall { margin-top: clamp(1.5rem, 5vh, 4rem); }
+
+/* 事实条 */
+.facts {
+	list-style: none;
+	display: flex;
+	gap: clamp(1.2rem, 3vw, 2.6rem);
+	margin-top: 2rem;
+	flex-wrap: wrap;
+}
+
+.facts li {
+	display: flex;
+	flex-direction: column;
+	font-size: 0.85rem;
+	color: var(--steel-dim);
+}
+
+.facts li strong {
+	font-family: var(--font-display);
+	font-size: 1.6rem;
+	font-weight: 700;
+	color: var(--steel);
+	font-variant-numeric: tabular-nums;
+}
+
+body[data-theme='morning'] .facts li { color: var(--ink-dim); }
+body[data-theme='morning'] .facts li strong { color: var(--ink); }
+
+.facts--row { margin-top: var(--space-block); }
+
+/* ============ 晨间转场 ============ */
+.morning-break { text-align: center; }
+
+.morning-break__img {
+	max-width: 1400px;
+	margin-inline: auto;
+	border-radius: var(--radius);
+	overflow: hidden;
+}
+
+.morning-break h2 { margin-top: 2.4rem; color: var(--ink); }
+
+/* ============ 清单 ============ */
+.checklist {
+	list-style: none;
+	margin-top: 1.6rem;
+	display: grid;
+	gap: 0.7rem;
+}
+
+.checklist li { padding-left: 1.6rem; position: relative; color: var(--ink-dim); }
+
+.checklist li::before {
+	content: '·';
+	position: absolute;
+	left: 0.3rem;
+	color: var(--ember-deep);
+	font-weight: 700;
+	font-size: 1.4rem;
+	line-height: 1.2;
+}
+
+/* ============ 场景 (hogar/oficina) ============ */
+.scenes {
+	max-width: 1400px;
+	margin-inline: auto;
+	display: grid;
+	gap: clamp(1.5rem, 4vh, 3rem);
+}
+
+.scenes__item { border-radius: var(--radius); overflow: hidden; position: relative; }
+
+.scenes__item figcaption {
+	position: absolute;
+	left: clamp(1rem, 3vw, 2.5rem);
+	bottom: clamp(0.9rem, 2.5vw, 2rem);
+	font-family: var(--font-display);
+	font-size: clamp(1.15rem, 2.2vw, 1.7rem);
+	font-weight: 650;
+	color: oklch(0.98 0 0);
+	text-shadow: 0 2px 18px oklch(0 0 0 / 0.55);
+}
+
+/* ============ 规格 ============ */
+.specs { max-width: 860px; margin-inline: auto; }
+
+.specs__table { margin-top: var(--space-block); }
+
+.specs__table > div {
+	display: grid;
+	grid-template-columns: minmax(120px, 200px) 1fr;
+	gap: 1rem;
+	padding: 0.85rem 0.2rem;
+	border-bottom: 1px solid oklch(0.24 0.02 60 / 0.14);
+}
+
+.specs__table dt { color: var(--ink-dim); font-size: 0.92rem; }
+
+.specs__table dd {
+	font-weight: 500;
+	font-variant-numeric: tabular-nums;
+}
+
+.specs__note { margin-top: 1.6rem; font-size: 0.82rem; color: var(--ink-dim); }
+
+/* ============ 评价 ============ */
+.reviews {
+	max-width: var(--container);
+	margin-inline: auto;
+	display: grid;
+	grid-template-columns: auto 1fr;
+	gap: clamp(2rem, 6vw, 5rem);
+	align-items: start;
+}
+
+.reviews__score { display: flex; flex-direction: column; gap: 0.4rem; }
+
+.reviews__big {
+	font-family: var(--font-display);
+	font-size: clamp(4rem, 8vw, 6rem);
+	font-weight: 700;
+	line-height: 1;
+	font-variant-numeric: tabular-nums;
+}
+
+.reviews__count { font-size: 0.88rem; color: var(--ink-dim); }
+
+.reviews__bars { display: grid; gap: 0.45rem; align-self: center; max-width: 420px; }
+
+.bar {
+	display: grid;
+	grid-template-columns: 2.2rem 1fr 3rem;
+	align-items: center;
+	gap: 0.7rem;
+	font-size: 0.85rem;
+	color: var(--ink-dim);
+	font-variant-numeric: tabular-nums;
+}
+
+.bar i {
+	display: block;
+	height: 7px;
+	border-radius: 4px;
+	background: oklch(0.24 0.02 60 / 0.1);
+	position: relative;
+	overflow: hidden;
+}
+
+.bar i::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	width: var(--w);
+	background: var(--ember-deep);
+	border-radius: 4px;
+}
+
+.bar b { font-weight: 500; text-align: right; }
+
+.reviews__quotes {
+	grid-column: 1 / -1;
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+	gap: clamp(1.5rem, 4vw, 3rem);
+	margin-top: 1rem;
+}
+
+.reviews__quotes blockquote p {
+	font-family: var(--font-display);
+	font-size: clamp(1.15rem, 1.8vw, 1.45rem);
+	font-weight: 500;
+	line-height: 1.4;
+}
+
+.reviews__quotes cite {
+	display: block;
+	margin-top: 0.8rem;
+	font-style: normal;
+	font-size: 0.85rem;
+	color: var(--ink-dim);
+}
+
+/* ============ CTA 终幕 ============ */
+.cta {
+	position: relative;
+	min-height: 88svh;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	text-align: center;
+	overflow: hidden;
+}
+
+.cta__bg { position: absolute; inset: 0; }
+
+.cta__bg img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	filter: brightness(0.42) saturate(0.9);
+}
+
+.cta__bg::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(to top, oklch(0.17 0.012 260 / 0.92), oklch(0.17 0.012 260 / 0.35));
+}
+
+.cta__inner { position: relative; display: grid; justify-items: center; gap: 1.8rem; }
+
+.cta__inner h2 { color: var(--steel); font-size: clamp(2.4rem, 5vw, 4.2rem); }
+
+.cta__note { font-size: 0.9rem; color: var(--steel-dim); font-variant-numeric: tabular-nums; }
+
+/* ============ 页脚 ============ */
+.footer {
+	background: var(--night);
+	color: var(--steel-dim);
+	padding: 3rem clamp(1.25rem, 5vw, 4rem) 3.5rem;
+	font-size: 0.85rem;
+	display: grid;
+	gap: 0.6rem;
+}
+
+.footer__brand { color: var(--steel); font-weight: 600; letter-spacing: 0.14em; }
+
+.footer a { color: var(--steel); }
+
+/* ============ 响应式 ============ */
+@media (max-width: 900px) {
+	.hero__inner, .split, .cycle__media { grid-template-columns: 1fr; }
+	.split--reverse .split__media { order: 1; }
+	.split--reverse .split__copy { order: 2; }
+	.hero { padding-top: 7rem; }
+	.hero__window { max-height: 60svh; }
+	.hero__window .media { max-height: 60svh; }
+	.frame--tall { margin-top: 0; }
+	.reviews { grid-template-columns: 1fr; }
+}
+
+/* ============ 无动效 (系统偏好或 ?nomotion) ============ */
+@media (prefers-reduced-motion: reduce) {
+	html { scroll-behavior: auto; }
+	*, *::before, *::after { animation: none !important; transition: none !important; }
+}

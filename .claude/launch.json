@@ -36,6 +36,12 @@
       "runtimeExecutable": "python3",
       "runtimeArgs": ["-m", "http.server", "5177", "--directory", "gsap-test"],
       "port": 5177
+    },
+    {
+      "name": "higgsfield-test",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "higgsfield-test", "run", "dev"],
+      "port": 5178
     }
   ]
 }
