@@ -1,0 +1,1617 @@
+<!DOCTYPE html>
+<!--
+	文件作用：SANGKEE ESI2 浓缩咖啡机 —— GSAP + Three.js 驱动的品牌互动数字展台
+	          品牌提炼自 sangkee.com.mx / Amazon(不锈钢机身 + 标志红盖 + PID 数字控温 + 20 Bar)。
+	          分幕演出(唤醒/登场/探索/萃取高潮/静态驻留)、程序化建模、克制辉光、
+	          GPU 蒸汽粒子、烘焙接触阴影(替代实时阴影)、OrbitControls(左键旋转/右键平移/滚轮缩放)、热点交互与性能降级。
+	创建日期：2026-07-03
+-->
+<html lang="zh-CN">
+<head>
+	<meta charset="UTF-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+	<title>SANGKEE ESI2 · Máquina de Espresso</title>
+
+	<!-- 品牌字体：无衬线标题 + 等宽读数(CDN，附系统字体降级) -->
+	<link rel="preconnect" href="https://fonts.googleapis.com" />
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+	<link
+		href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500&family=Space+Grotesk:wght@300;400;500;600;700&display=swap"
+		rel="stylesheet"
+	/>
+
+	<style>
+		/* ===== 设计令牌：SANGKEE 品牌体系 —— 暖调石墨棚拍底 + 中性不锈钢 + 克制品牌红(源自水箱红盖) ===== */
+		:root {
+			--bg-0: #0a0807;
+			--bg-1: #15110d;
+			--ink: #f2ede3;
+			--ink-dim: rgba(242, 237, 227, 0.55);
+			--ink-faint: rgba(242, 237, 227, 0.3);
+			--amber: #d2402b;             /* SANGKEE 标志红(源自水箱红盖，克制使用) */
+			--amber-soft: #dfe4ea;        /* 不锈钢中性亮色(标题/读数) */
+			--crema: #d9975a;             /* 咖啡 crema 暖色(仅萃取语境) */
+			--line: rgba(242, 237, 227, 0.12);
+			--line-soft: rgba(242, 237, 227, 0.06);
+			--sans: "Space Grotesk", system-ui, -apple-system, "PingFang SC", sans-serif;
+			--mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+		}
+
+		* {
+			margin: 0;
+			padding: 0;
+			box-sizing: border-box;
+		}
+
+		html,
+		body {
+			width: 100%;
+			height: 100%;
+			overflow: hidden;
+			background: var(--bg-0);
+			color: var(--ink);
+			font-family: var(--sans);
+			-webkit-font-smoothing: antialiased;
+			text-rendering: optimizeLegibility;
+		}
+
+		#app {
+			position: fixed;
+			inset: 0;
+		}
+
+		/* 3D 画布铺满，UI 叠加其上 */
+		#scene {
+			position: absolute;
+			inset: 0;
+			display: block;
+			touch-action: none;
+		}
+
+		/* 顶部柔和暗角，聚焦主体 */
+		.vignette {
+			position: absolute;
+			inset: 0;
+			pointer-events: none;
+			background:
+				radial-gradient(120% 80% at 50% 42%, transparent 40%, rgba(3, 4, 8, 0.55) 100%),
+				linear-gradient(180deg, rgba(3, 4, 8, 0.5) 0%, transparent 22%, transparent 74%, rgba(3, 4, 8, 0.72) 100%);
+			z-index: 2;
+		}
+		/* 极细胶片颗粒，去廉价渐变感 */
+		.grain {
+			position: absolute;
+			inset: -50%;
+			pointer-events: none;
+			opacity: 0.045;
+			z-index: 3;
+			background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+			animation: grain 6s steps(6) infinite;
+		}
+		@keyframes grain {
+			0% { transform: translate(0, 0); }
+			50% { transform: translate(-3%, 2%); }
+			100% { transform: translate(2%, -3%); }
+		}
+
+		/* ===== HUD 叠层 ===== */
+		.hud {
+			position: absolute;
+			inset: 0;
+			z-index: 5;
+			pointer-events: none;
+		}
+		.hud > * {
+			position: absolute;
+		}
+
+		/* 左上：品牌 */
+		.brand {
+			top: clamp(22px, 4vh, 44px);
+			left: clamp(22px, 4vw, 52px);
+		}
+		.brand .mark {
+			display: flex;
+			align-items: center;
+			gap: 12px;
+		}
+		.brand .dot {
+			width: 9px;
+			height: 9px;
+			border-radius: 50%;
+			background: var(--amber);
+			box-shadow: 0 0 7px 0 var(--amber);
+			animation: pulse 2.6s ease-in-out infinite;
+		}
+		@keyframes pulse {
+			0%, 100% { opacity: 1; transform: scale(1); }
+			50% { opacity: 0.5; transform: scale(0.82); }
+		}
+		.brand h1 {
+			font-size: clamp(20px, 2.4vw, 30px);
+			font-weight: 600;
+			letter-spacing: 0.42em;
+			padding-left: 0.42em;
+		}
+		.brand .tag {
+			margin-top: 8px;
+			font-size: 11px;
+			letter-spacing: 0.34em;
+			text-transform: uppercase;
+			color: var(--ink-dim);
+			font-weight: 400;
+		}
+
+		/* 右上：状态 / 阶段 */
+		.status {
+			top: clamp(22px, 4vh, 44px);
+			right: clamp(22px, 4vw, 52px);
+			text-align: right;
+		}
+		.status .phase-label {
+			font-size: 11px;
+			letter-spacing: 0.34em;
+			text-transform: uppercase;
+			color: var(--ink-faint);
+		}
+		.status .phase-name {
+			margin-top: 6px;
+			font-family: var(--mono);
+			font-size: clamp(14px, 1.5vw, 18px);
+			font-weight: 400;
+			color: var(--amber-soft);
+			letter-spacing: 0.06em;
+			min-height: 1.2em;
+		}
+		.status .track {
+			margin-top: 12px;
+			width: clamp(120px, 15vw, 200px);
+			height: 2px;
+			background: var(--line-soft);
+			border-radius: 2px;
+			overflow: hidden;
+			margin-left: auto;
+		}
+		.status .track i {
+			display: block;
+			height: 100%;
+			width: 0%;
+			background: linear-gradient(90deg, var(--amber), var(--amber-soft));
+			box-shadow: 0 0 6px var(--amber);
+		}
+
+		/* 左下：遥测读数 */
+		.telemetry {
+			bottom: clamp(22px, 4vh, 46px);
+			left: clamp(22px, 4vw, 52px);
+			display: flex;
+			gap: clamp(20px, 3vw, 40px);
+		}
+		.readout .k {
+			font-size: 10px;
+			letter-spacing: 0.28em;
+			text-transform: uppercase;
+			color: var(--ink-faint);
+		}
+		.readout .v {
+			font-family: var(--mono);
+			font-weight: 300;
+			font-size: clamp(22px, 3vw, 34px);
+			color: var(--ink);
+			line-height: 1.1;
+			margin-top: 4px;
+			font-variant-numeric: tabular-nums;
+		}
+		.readout .v small {
+			font-size: 0.42em;
+			color: var(--ink-dim);
+			letter-spacing: 0.1em;
+			margin-left: 3px;
+		}
+
+		/* 右下：控制台 */
+		.console {
+			bottom: clamp(22px, 4vh, 46px);
+			right: clamp(22px, 4vw, 52px);
+			display: flex;
+			flex-direction: column;
+			gap: 10px;
+			align-items: flex-end;
+			pointer-events: none;
+		}
+		.btn {
+			pointer-events: auto;
+			display: inline-flex;
+			align-items: center;
+			gap: 12px;
+			padding: 12px 20px;
+			min-width: 190px;
+			justify-content: space-between;
+			background: rgba(16, 18, 26, 0.5);
+			border: 1px solid var(--line);
+			border-radius: 2px;
+			color: var(--ink);
+			font-family: var(--sans);
+			font-size: 12px;
+			font-weight: 500;
+			letter-spacing: 0.18em;
+			text-transform: uppercase;
+			cursor: pointer;
+			backdrop-filter: blur(10px);
+			-webkit-backdrop-filter: blur(10px);
+			transition: border-color 0.35s, background 0.35s, transform 0.35s, color 0.35s;
+		}
+		.btn .ic {
+			font-family: var(--mono);
+			color: var(--ink-faint);
+			transition: color 0.35s, transform 0.35s;
+		}
+		.btn:hover {
+			border-color: rgba(255, 155, 74, 0.6);
+			background: rgba(28, 22, 18, 0.6);
+			transform: translateX(-3px);
+		}
+		.btn:hover .ic { color: var(--amber); transform: translateX(3px); }
+		.btn.primary {
+			border-color: rgba(255, 155, 74, 0.4);
+			color: var(--amber-soft);
+		}
+		.btn.primary .ic { color: var(--amber); }
+		.btn:disabled { opacity: 0.35; cursor: default; transform: none; }
+		.btn:disabled:hover { border-color: var(--line); background: rgba(16, 18, 26, 0.5); transform: none; }
+
+		/* 底部居中：滚动提示 */
+		.scroll-hint {
+			bottom: clamp(16px, 3vh, 30px);
+			left: 50%;
+			transform: translateX(-50%);
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			gap: 8px;
+			color: var(--ink-faint);
+			font-size: 10px;
+			letter-spacing: 0.3em;
+			text-transform: uppercase;
+			transition: opacity 0.6s;
+		}
+		.scroll-hint .rail {
+			width: 1px;
+			height: 34px;
+			background: linear-gradient(180deg, var(--ink-faint), transparent);
+			position: relative;
+			overflow: hidden;
+		}
+		.scroll-hint .rail::after {
+			content: "";
+			position: absolute;
+			top: -40%;
+			left: 0;
+			width: 100%;
+			height: 40%;
+			background: var(--amber);
+			animation: drop 1.8s ease-in-out infinite;
+		}
+		@keyframes drop {
+			0% { top: -40%; }
+			70%, 100% { top: 100%; }
+		}
+
+		/* 品牌标语：萃取高潮时浮现的记忆点 */
+		.tagline {
+			top: 62%;
+			left: 50%;
+			transform: translate(-50%, 0);
+			font-weight: 300;
+			font-size: clamp(20px, 3.4vw, 40px);
+			letter-spacing: 0.14em;
+			color: var(--ink);
+			text-align: center;
+			white-space: nowrap;
+			opacity: 0;
+			pointer-events: none;
+			text-shadow: 0 2px 30px rgba(0, 0, 0, 0.6);
+		}
+		.tagline em {
+			font-style: normal;
+			color: var(--brand-soft, #ea6f54);
+		}
+
+		/* ===== 部件信息卡(聚焦/导览) ===== */
+		.infocard {
+			left: clamp(22px, 4vw, 52px);
+			top: 50%;
+			transform: translateY(-50%) translateX(-18px);
+			width: min(320px, 34vw);
+			padding: 22px 24px 20px;
+			background: rgba(14, 12, 10, 0.55);
+			border: 1px solid var(--line);
+			border-left: 2px solid var(--brand);
+			backdrop-filter: blur(12px);
+			-webkit-backdrop-filter: blur(12px);
+			opacity: 0;
+			pointer-events: none;
+			transition: opacity 0.5s, transform 0.5s;
+			z-index: 6;
+		}
+		.infocard.show { opacity: 1; transform: translateY(-50%) translateX(0); pointer-events: auto; }
+		.infocard .ic-idx { font-family: var(--mono); font-size: 11px; letter-spacing: 0.24em; color: var(--brand); }
+		.infocard .ic-title { margin-top: 10px; font-size: clamp(19px, 2.1vw, 23px); font-weight: 600; letter-spacing: 0.02em; }
+		.infocard .ic-spec { margin-top: 9px; font-family: var(--mono); font-size: 12px; color: var(--amber-soft); letter-spacing: 0.03em; }
+		.infocard .ic-desc { margin-top: 12px; font-size: 13px; line-height: 1.75; color: var(--ink-dim); }
+		.infocard .ic-close { margin-top: 16px; display: inline-block; font-size: 10px; letter-spacing: 0.24em; text-transform: uppercase; color: var(--ink-faint); cursor: pointer; transition: color 0.3s; }
+		.infocard .ic-close:hover { color: var(--ink); }
+		@media (max-width: 720px) { .infocard { top: auto; bottom: 120px; transform: translateX(-18px); width: min(300px, 78vw); } .infocard.show { transform: translateX(0); } }
+
+		/* ===== 3D 热点标签(投影跟随) ===== */
+		.hotspot {
+			position: absolute;
+			z-index: 4;
+			transform: translate(-50%, -50%);
+			pointer-events: none;
+			opacity: 0;
+			transition: opacity 0.4s;
+		}
+		.hotspot.show { opacity: 1; }
+		.hotspot .node {
+			width: 34px;
+			height: 34px;
+			border: 1px solid rgba(255, 155, 74, 0.5);
+			border-radius: 50%;
+			position: relative;
+			display: grid;
+			place-items: center;
+			backdrop-filter: blur(3px);
+		}
+		.hotspot .node::before {
+			content: "";
+			width: 5px;
+			height: 5px;
+			border-radius: 50%;
+			background: var(--amber);
+			box-shadow: 0 0 7px 1px var(--amber);
+		}
+		.hotspot .node::after {
+			content: "";
+			position: absolute;
+			inset: -1px;
+			border-radius: 50%;
+			border: 1px solid rgba(255, 155, 74, 0.35);
+			animation: ring 2.4s ease-out infinite;
+		}
+		@keyframes ring {
+			0% { transform: scale(1); opacity: 0.8; }
+			100% { transform: scale(2.2); opacity: 0; }
+		}
+		.hotspot .card {
+			position: absolute;
+			left: 46px;
+			top: 50%;
+			transform: translateY(-50%);
+			white-space: nowrap;
+			padding: 8px 12px;
+			background: rgba(10, 12, 18, 0.72);
+			border: 1px solid var(--line);
+			border-left: 2px solid var(--amber);
+			backdrop-filter: blur(8px);
+			opacity: 0;
+			transform: translate(-8px, -50%);
+			transition: opacity 0.35s, transform 0.35s;
+		}
+		.hotspot.hover .card { opacity: 1; transform: translate(0, -50%); }
+		.hotspot .card .t {
+			font-size: 12px;
+			letter-spacing: 0.16em;
+			text-transform: uppercase;
+			color: var(--ink);
+		}
+		.hotspot .card .d {
+			margin-top: 3px;
+			font-family: var(--mono);
+			font-size: 10px;
+			color: var(--ink-dim);
+			letter-spacing: 0.04em;
+		}
+		.hotspot.hover .node { border-color: var(--amber); }
+
+		/* ===== 加载序幕 ===== */
+		.loader {
+			position: absolute;
+			inset: 0;
+			z-index: 20;
+			background: var(--bg-0);
+			display: grid;
+			place-items: center;
+			transition: opacity 1s ease;
+		}
+		.loader.hidden { opacity: 0; pointer-events: none; }
+		.loader .inner { text-align: center; }
+		.loader .lbrand {
+			font-size: 13px;
+			letter-spacing: 0.5em;
+			padding-left: 0.5em;
+			color: var(--ink-dim);
+			margin-bottom: 22px;
+		}
+		.loader .bar {
+			width: 220px;
+			height: 1px;
+			background: var(--line-soft);
+			position: relative;
+			overflow: hidden;
+		}
+		.loader .bar i {
+			position: absolute;
+			inset: 0;
+			width: 0%;
+			background: linear-gradient(90deg, transparent, var(--amber), transparent);
+		}
+		.loader .pct {
+			margin-top: 16px;
+			font-family: var(--mono);
+			font-size: 11px;
+			color: var(--ink-faint);
+			letter-spacing: 0.2em;
+		}
+
+		@media (max-width: 720px) {
+			.brand h1 { letter-spacing: 0.3em; }
+			.telemetry { gap: 16px; }
+			.btn { min-width: 150px; padding: 10px 14px; font-size: 11px; }
+			.scroll-hint { display: none; }
+		}
+
+		/* 尊重减少动态偏好：关闭装饰性 CSS 动画 */
+		@media (prefers-reduced-motion: reduce) {
+			.grain, .brand .dot, .scroll-hint .rail::after, .hotspot .node::after { animation: none !important; }
+		}
+	</style>
+</head>
+<body>
+	<div id="app">
+		<canvas id="scene"></canvas>
+		<div class="vignette"></div>
+		<div class="grain"></div>
+
+		<!-- HUD 叠层 -->
+		<div class="hud">
+			<div class="brand">
+				<div class="mark">
+					<span class="dot"></span>
+					<h1>SANGKEE</h1>
+				</div>
+				<div class="tag">ESI2 · Máquina de Espresso · 20 BAR</div>
+			</div>
+
+			<div class="status">
+				<div class="phase-label">Secuencia</div>
+				<div class="phase-name" id="phaseName">Standby</div>
+				<div class="track"><i id="phaseTrack"></i></div>
+			</div>
+
+			<div class="telemetry">
+				<div class="readout">
+					<div class="k">Pressure</div>
+					<div class="v"><span id="valPressure">0.0</span><small>bar</small></div>
+				</div>
+				<div class="readout">
+					<div class="k">Temp</div>
+					<div class="v"><span id="valTemp">21</span><small>°C</small></div>
+				</div>
+				<div class="readout">
+					<div class="k">Shot</div>
+					<div class="v"><span id="valTime">0.0</span><small>s</small></div>
+				</div>
+			</div>
+
+			<div class="console">
+				<button class="btn primary" id="btnBrew"><span>启动萃取</span><span class="ic">▶</span></button>
+				<button class="btn" id="btnOrbit"><span>环绕巡览</span><span class="ic">◍</span></button>
+				<button class="btn" id="btnTour"><span>卖点导览</span><span class="ic">◈</span></button>
+				<button class="btn" id="btnReplay"><span>重播开场</span><span class="ic">↺</span></button>
+			</div>
+
+			<div class="tagline" id="tagline">Un sorbo, y todo cambia</div>
+
+			<div class="infocard" id="infoCard">
+				<div class="ic-idx" id="icIdx">01 / 05</div>
+				<div class="ic-title" id="icTitle">—</div>
+				<div class="ic-spec" id="icSpec">—</div>
+				<div class="ic-desc" id="icDesc">—</div>
+				<div class="ic-close" id="icClose">✕ 自由探索</div>
+			</div>
+
+			<div class="scroll-hint" id="scrollHint">
+				<span>左键旋转 · 右键平移 · 点击热点</span>
+				<span class="rail"></span>
+			</div>
+		</div>
+
+		<!-- 热点标签(位置由 JS 每帧投影更新) -->
+		<div class="hotspot" data-key="power">
+			<div class="node"></div>
+			<div class="card"><div class="t">电源与面板</div><div class="d">一键开机 · 30 秒预热</div></div>
+		</div>
+		<div class="hotspot" data-key="knob">
+			<div class="node"></div>
+			<div class="card"><div class="t">蒸汽/热水旋钮</div><div class="d">360° 蒸汽控制</div></div>
+		</div>
+		<div class="hotspot" data-key="steam">
+			<div class="node"></div>
+			<div class="card"><div class="t">360° 蒸汽棒</div><div class="d">绵密微奶泡</div></div>
+		</div>
+
+		<!-- 加载序幕 -->
+		<div class="loader" id="loader">
+			<div class="inner">
+				<div class="lbrand">S A N G K E E</div>
+				<div class="bar"><i id="loadBar"></i></div>
+				<div class="pct" id="loadPct">初始化 0%</div>
+			</div>
+		</div>
+	</div>
+
+	<!-- GSAP 核心(全局挂载，供 module 引用) -->
+	<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+
+	<!-- Three.js 及其 addons：importmap 解析裸模块名 -->
+	<script type="importmap">
+		{
+			"imports": {
+				"three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+				"three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+			}
+		}
+	</script>
+
+	<script type="module">
+		import * as THREE from "three";
+		import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+		import { RGBELoader } from "three/addons/loaders/RGBELoader.js";
+		import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+		import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+
+		/* =========================================================
+		 * 0. 运行环境探测与降级策略
+		 * ======================================================= */
+		const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+		const isTouch = window.matchMedia("(pointer: coarse)").matches;
+		// 低性能判定：核心数少 / 移动端 / 内存小 —— 用于关闭辉光与削减粒子
+		const lowPerf =
+			(navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) ||
+			(navigator.deviceMemory && navigator.deviceMemory <= 4) ||
+			isTouch;
+
+		const PARTICLE_COUNT = lowPerf ? 70 : 200;
+		// DPR 上限：桌面收到 1.8(视网膜屏配辉光时省显著像素而肉眼几乎无损)，低端 1.4
+		const MAX_DPR = lowPerf ? 1.4 : 1.8;
+
+		/* =========================================================
+		 * 1. 渲染器 / 场景 / 相机 / 环境反射
+		 * ======================================================= */
+		const canvas = document.getElementById("scene");
+		const renderer = new THREE.WebGLRenderer({ canvas, antialias: !lowPerf, powerPreference: "high-performance" });
+		renderer.setPixelRatio(Math.min(window.devicePixelRatio, MAX_DPR));
+		renderer.setSize(window.innerWidth, window.innerHeight);
+		renderer.toneMapping = THREE.ACESFilmicToneMapping;
+		renderer.toneMappingExposure = 0.35; // 开场暗(晨曦)，master 随日出提亮到白天
+		renderer.shadowMap.enabled = true;
+		renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+		const scene = new THREE.Scene();
+		scene.background = new THREE.Color(0x14110d); // HDRI 载入前的深色兜底
+
+		const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 100);
+
+		// PMREM 处理真实 HDRI 环境贴图 —— 提供可信的基于图像照明(IBL)与真实背景
+		const pmrem = new THREE.PMREMGenerator(renderer);
+		pmrem.compileEquirectangularShader();
+
+		// 真实室内 HDRI(Poly Haven, CC0)：金属/玻璃反射真实房间，背景为真实房间(柔焦 bokeh)
+		const HDR_URL = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/brown_photostudio_02_1k.hdr";
+		const hdrPromise = new Promise((resolve) => {
+			new RGBELoader().load(
+				HDR_URL,
+				(tex) => {
+					tex.mapping = THREE.EquirectangularReflectionMapping;
+					scene.environment = pmrem.fromEquirectangular(tex).texture;
+					scene.background = tex;
+					scene.backgroundBlurriness = 0.32; // 棚拍柔光背景:干净、不抢主体
+					scene.backgroundIntensity = 0.85;
+					resolve();
+				},
+				undefined,
+				() => {
+					// 兜底：HDRI 加载失败时退回程序化房间环境，保证不黑场
+					scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+					scene.background = new THREE.Color(0xcabda8);
+					resolve();
+				}
+			);
+		});
+
+		// 台面：浅色石材，接收机身投射的真实软阴影
+		const floorMat = new THREE.MeshStandardMaterial({ color: 0xcabfad, metalness: 0.0, roughness: 0.62, envMapIntensity: 0.55 });
+		const floor = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), floorMat);
+		floor.rotation.x = -Math.PI / 2;
+		floor.receiveShadow = true;
+		scene.add(floor);
+
+		/* =========================================================
+		 * 3. 灯光：HDRI 环境 IBL + 一盏暖阳(投射真实软阴影) + 极弱冷补光
+		 * ======================================================= */
+		// 暖阳主光(方向光)：投射真实软阴影；方向贴合 HDRI 窗光(左上)，开场随日出淡入
+		const sun = new THREE.DirectionalLight(0xffe7c6, 0);
+		sun.position.set(-5, 8.5, 4.5);
+		sun.target.position.set(0, 1.1, 0.3);
+		sun.castShadow = true;
+		sun.shadow.mapSize.set(lowPerf ? 1024 : 2048, lowPerf ? 1024 : 2048);
+		sun.shadow.camera.near = 1;
+		sun.shadow.camera.far = 24;
+		sun.shadow.camera.left = -4.5;
+		sun.shadow.camera.right = 4.5;
+		sun.shadow.camera.top = 4.5;
+		sun.shadow.camera.bottom = -3.5;
+		sun.shadow.bias = -0.0004;
+		sun.shadow.normalBias = 0.025;
+		sun.shadow.radius = 4;
+		scene.add(sun, sun.target);
+
+		// 冷侧补光(极弱方向光)：给背光面一点层次，不夺主
+		const fillLight = new THREE.DirectionalLight(0xdfe8f2, 0);
+		fillLight.position.set(6, 3, 4);
+		scene.add(fillLight);
+
+		// 萃取暖光：藏在出水口，高潮时点亮并脉动
+		const brewGlow = new THREE.PointLight(0xff7a1e, 0, 6, 2);
+		brewGlow.position.set(0, 0.95, 0.72);
+		scene.add(brewGlow);
+
+		// 光束浮尘：GPU 缓慢漂浮的暖色微粒(常驻、极克制)
+		const DUST = lowPerf ? 40 : 90;
+		const dustGeo = new THREE.BufferGeometry();
+		const dpos = new Float32Array(DUST * 3), dseed = new Float32Array(DUST);
+		for (let i = 0; i < DUST; i++) {
+			dpos[i * 3] = -4.5 + Math.random() * 6.5;
+			dpos[i * 3 + 1] = 0.4 + Math.random() * 4.2;
+			dpos[i * 3 + 2] = -3 + Math.random() * 5;
+			dseed[i] = Math.random();
+		}
+		dustGeo.setAttribute("position", new THREE.BufferAttribute(dpos, 3));
+		dustGeo.setAttribute("aSeed", new THREE.BufferAttribute(dseed, 1));
+		const dustMat = new THREE.ShaderMaterial({
+			transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+			uniforms: { uTime: { value: 0 }, uSize: { value: 24 * renderer.getPixelRatio() }, uColor: { value: new THREE.Color(0xffe9c8) } },
+			vertexShader: "attribute float aSeed; uniform float uTime; uniform float uSize; varying float vA; void main(){ vec3 p=position; p.y+=sin(uTime*0.15+aSeed*6.28)*0.35; p.x+=cos(uTime*0.1+aSeed*6.28)*0.3; vec4 mv=modelViewMatrix*vec4(p,1.0); gl_PointSize=uSize*(0.4+aSeed)/(-mv.z); gl_Position=projectionMatrix*mv; vA=0.3+0.7*aSeed; }",
+			fragmentShader: "uniform vec3 uColor; varying float vA; void main(){ float d=distance(gl_PointCoord,vec2(0.5)); float a=smoothstep(0.5,0.0,d); gl_FragColor=vec4(uColor,a*vA*0.33); }",
+		});
+		const dust = new THREE.Points(dustGeo, dustMat);
+		dust.frustumCulled = false;
+		scene.add(dust);
+
+		// 台面散落咖啡豆(生活化细节)
+		const beanMat = new THREE.MeshStandardMaterial({ color: 0x3a2013, roughness: 0.42, metalness: 0.0 });
+		const beanGeo = new THREE.SphereGeometry(0.075, 12, 10);
+		beanGeo.scale(1.0, 0.6, 1.5);
+		const beanSpots = [[-1.75, 0.95], [-1.95, 0.6], [-1.55, 0.32], [-2.1, 1.0], [1.8, 1.0], [2.0, 0.62], [2.15, 1.1], [1.62, 0.48], [-0.25, 1.6], [0.35, 1.62], [-1.85, 1.3], [2.05, 1.35]];
+		beanSpots.forEach((sp) => {
+			const b = new THREE.Mesh(beanGeo, beanMat);
+			b.position.set(sp[0], 0.05, sp[1]);
+			b.rotation.set(Math.random() * 0.6, Math.random() * 6.28, Math.random() * 0.6);
+			b.castShadow = true;
+			scene.add(b);
+		});
+
+		/* =========================================================
+		 * 4. 程序化建模：SANGKEE ESI2 咖啡机(仅用基元 + 不锈钢/玻璃材质)
+		 * ======================================================= */
+		const machine = new THREE.Group();
+		scene.add(machine);
+
+		// 材质库 —— 不锈钢体系(亮面抛光 / 石墨机身 / 哑光黑 / 深灰旋钮)+ 品牌红 + 玻璃
+		// 程序化拉丝不锈钢粗糙度贴图(竖向细纹 → 各向异性拉丝观感)
+		function makeBrushedRough() {
+			const c = document.createElement("canvas");
+			c.width = 512; c.height = 512;
+			const g = c.getContext("2d");
+			g.fillStyle = "#4a4a4a"; g.fillRect(0, 0, 512, 512); // 基准粗糙度 ~0.29
+			for (let i = 0; i < 5200; i++) {
+				const x = Math.random() * 512;
+				const v = 40 + Math.random() * 70; // 0.16~0.43 粗糙度带
+				g.strokeStyle = "rgba(" + v + "," + v + "," + v + ",0.5)";
+				g.lineWidth = 0.6 + Math.random();
+				g.beginPath(); g.moveTo(x, 0); g.lineTo(x + (Math.random() - 0.5) * 6, 512); g.stroke();
+			}
+			const t = new THREE.CanvasTexture(c);
+			t.wrapS = t.wrapT = THREE.RepeatWrapping;
+			t.repeat.set(3, 2);
+			return t;
+		}
+		const brushedRough = makeBrushedRough();
+		const matChrome = new THREE.MeshStandardMaterial({ color: 0xd4d8de, metalness: 1.0, roughness: 1.0, roughnessMap: brushedRough, envMapIntensity: 1.15 });
+		const matBody = new THREE.MeshStandardMaterial({ color: 0x1c1a16, metalness: 0.82, roughness: 0.36, envMapIntensity: 0.85 });
+		const matDark = new THREE.MeshStandardMaterial({ color: 0x0d0d10, metalness: 0.1, roughness: 0.34, envMapIntensity: 1.0 }); // 亮面黑塑料(手柄/蒸汽套管/黑件)
+		const matSteelKnob = new THREE.MeshStandardMaterial({ color: 0xa9adb2, metalness: 1.0, roughness: 0.28, envMapIntensity: 1.35 }); // 抛光钢(旋钮/锁环/护栏)
+		// SANGKEE 标志红(水箱盖 / 指针 / 电源指示)：略带自发光以在暗场保持可读
+		const matRed = new THREE.MeshStandardMaterial({ color: 0xcf3a27, metalness: 0.35, roughness: 0.42, emissive: 0x3a0d06, emissiveIntensity: 0.5 });
+
+
+		// 4.1 底座台面(宽底盘 + 前伸滴水盘篦子 + SANGKEE 铭牌条)
+		const base = new THREE.Mesh(new RoundedBoxGeometry(2.5, 0.34, 2.7, 4, 0.08), matChrome);
+		base.position.set(0, 0.17, 0.15);
+		machine.add(base);
+		// 底座前脸 SANGKEE 铭牌(蚀刻金属字)
+		function makeLogoTex() {
+			const c = document.createElement("canvas");
+			c.width = 1024; c.height = 160;
+			const g = c.getContext("2d");
+			g.clearRect(0, 0, 1024, 160);
+			g.fillStyle = "#3a3833";
+			g.font = "600 92px 'Space Grotesk', system-ui, sans-serif";
+			g.textAlign = "center";
+			g.textBaseline = "middle";
+			g.letterSpacing = "14px";
+			g.fillText("SANGKEE", 512, 88);
+			const t = new THREE.CanvasTexture(c);
+			t.colorSpace = THREE.SRGBColorSpace;
+			t.anisotropy = 4;
+			return t;
+		}
+		const logoPlate = new THREE.Mesh(
+			new THREE.PlaneGeometry(1.15, 0.18),
+			new THREE.MeshBasicMaterial({ map: makeLogoTex(), transparent: true })
+		);
+		logoPlate.position.set(0, 0.17, 1.512);
+		machine.add(logoPlate);
+		const trayWell = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.05, 1.2), matDark);
+		trayWell.position.set(0, 0.35, 0.8);
+		machine.add(trayWell);
+		for (let i = 0; i < 9; i++) {
+			const bar = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.02, 0.045), matChrome);
+			bar.position.set(0, 0.385, 0.34 + i * 0.11);
+			machine.add(bar);
+		}
+
+		// 4.2 主机身(圆角不锈钢箱体)
+		const body = new THREE.Mesh(new RoundedBoxGeometry(2.15, 1.5, 1.6, 6, 0.16), matChrome);
+		body.position.set(0, 1.05, -0.4);
+		machine.add(body);
+
+		// 4.3 顶部悬挑头罩(向前悬出，罩住冲煮组) + 温杯顶台
+		const hood = new THREE.Mesh(new RoundedBoxGeometry(2.2, 0.98, 2.1, 6, 0.18), matChrome);
+		hood.position.set(0, 2.3, -0.15);
+		machine.add(hood);
+		const topPlate = new THREE.Mesh(new RoundedBoxGeometry(1.8, 0.06, 1.9, 3, 0.05), matSteelKnob);
+		topPlate.position.set(0, 2.8, 0.0);
+		machine.add(topPlate);
+
+		// 4.4 顶部温杯护栏(两道镀铬线材，门型跨前后)
+		function makeCupRail(x) {
+			const rail = new THREE.Group();
+			const topBar = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.98, 16), matChrome);
+			topBar.rotation.x = Math.PI / 2;
+			topBar.position.set(0, 0.12, 0.05);
+			rail.add(topBar);
+			const legF = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.2, 12), matChrome);
+			legF.position.set(0, 0.02, 0.53);
+			rail.add(legF);
+			const legB = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.2, 12), matChrome);
+			legB.position.set(0, 0.02, -0.43);
+			rail.add(legB);
+			rail.position.set(x, 2.86, 0.0);
+			machine.add(rail);
+		}
+		makeCupRail(-0.74);
+		makeCupRail(0.74);
+
+		// 4.5 头罩前面板(内嵌 LCD + 一排 4 个圆形按键)
+		const panel = new THREE.Mesh(new RoundedBoxGeometry(1.55, 0.74, 0.06, 4, 0.05), matChrome);
+		panel.position.set(0, 2.32, 0.92);
+		machine.add(panel);
+		// 面板功能图标(电源 / 单杯 / 双杯 / 蒸汽)——蚀刻观感贴花，还原真实按键标识
+		function makePanelIcons() {
+			const c = document.createElement("canvas");
+			c.width = 640; c.height = 300;
+			const g = c.getContext("2d");
+			g.strokeStyle = "rgba(70,74,82,0.9)";
+			g.fillStyle = "rgba(70,74,82,0.9)";
+			g.lineWidth = 3.2;
+			g.lineCap = "round";
+			g.lineJoin = "round";
+			const xs = [115, 251, 389, 525], y = 138;
+			// 电源符号
+			g.beginPath(); g.arc(xs[0], y, 15, -Math.PI * 0.35 + Math.PI * 0.5, Math.PI * 1.35 + Math.PI * 0.5); g.stroke();
+			g.beginPath(); g.moveTo(xs[0], y - 20); g.lineTo(xs[0], y - 2); g.stroke();
+			// 单杯
+			const cup = (cx) => { g.beginPath(); g.moveTo(cx - 11, y - 8); g.lineTo(cx - 8, y + 12); g.lineTo(cx + 8, y + 12); g.lineTo(cx + 11, y - 8); g.closePath(); g.stroke(); g.beginPath(); g.arc(cx + 12, y + 1, 6, -Math.PI / 2, Math.PI / 2); g.stroke(); g.beginPath(); g.moveTo(cx - 16, y - 8); g.lineTo(cx + 16, y - 8); g.stroke(); };
+			cup(xs[1]);
+			// 双杯
+			cup(xs[2] - 9); cup(xs[2] + 12);
+			// 蒸汽(三道波纹)
+			for (let k = -1; k <= 1; k++) {
+				g.beginPath();
+				g.moveTo(xs[3] + k * 9, y - 14);
+				g.bezierCurveTo(xs[3] + k * 9 + 6, y - 8, xs[3] + k * 9 - 6, y + 2, xs[3] + k * 9 + 4, y + 12);
+				g.stroke();
+			}
+			const t = new THREE.CanvasTexture(c);
+			t.colorSpace = THREE.SRGBColorSpace;
+			t.anisotropy = 4;
+			return t;
+		}
+		const panelIcons = new THREE.Mesh(
+			new THREE.PlaneGeometry(1.5, 0.7),
+			new THREE.MeshBasicMaterial({ map: makePanelIcons(), transparent: true })
+		);
+		panelIcons.position.set(0, 2.32, 0.958);
+		machine.add(panelIcons);
+		const btnMat = new THREE.MeshStandardMaterial({ color: 0xb8bcc2, metalness: 1.0, roughness: 0.34, envMapIntensity: 1.2 });
+		const btnXs = [-0.48, -0.16, 0.16, 0.48];
+		const buttons = [];
+		btnXs.forEach((bx) => {
+			const b = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.05, 32), btnMat.clone());
+			b.rotation.x = Math.PI / 2;
+			b.position.set(bx, 2.2, 0.95);
+			machine.add(b);
+			buttons.push(b);
+		});
+		// 电源键(最左)= 交互热点，带发光环；其材质承载萃取时的红色自发光
+		const powerBtn = buttons[0];
+		powerBtn.userData = { key: "power" };
+		const matAccent = powerBtn.material;
+		matAccent.emissive = new THREE.Color(0xd8402e);
+		matAccent.emissiveIntensity = 0;
+		const powerRing = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.01, 12, 40), new THREE.MeshStandardMaterial({ color: 0x111319, emissive: 0xd8402e, emissiveIntensity: 0 }));
+		powerRing.position.set(-0.48, 2.2, 0.955);
+		machine.add(powerRing);
+
+		// 4.6 PID 数字 LCD 屏(内嵌前面板顶部)：CanvasTexture，仅在读数变化时重绘
+		const lcdCanvas = document.createElement("canvas");
+		lcdCanvas.width = 360;
+		lcdCanvas.height = 132;
+		const lcdCtx = lcdCanvas.getContext("2d");
+		const lcdTex = new THREE.CanvasTexture(lcdCanvas);
+		lcdTex.colorSpace = THREE.SRGBColorSpace;
+		function drawLCD() {
+			const g = lcdCtx;
+			g.fillStyle = "#05100e";
+			g.fillRect(0, 0, 360, 132);
+			g.textBaseline = "middle";
+			g.textAlign = "left";
+			g.fillStyle = "rgba(200,208,214,0.4)";
+			g.font = "500 20px 'JetBrains Mono', ui-monospace, monospace";
+			g.fillText("SANGKEE", 20, 28);
+			g.textAlign = "right";
+			g.fillText("PID", 340, 28);
+			g.fillStyle = "#eef4f8";
+			g.font = "600 74px 'JetBrains Mono', ui-monospace, monospace";
+			g.fillText(Math.round(telemetry.temp) + "°", 344, 84);
+			g.textAlign = "left";
+			g.fillStyle = "#e0552f";
+			g.font = "600 26px 'JetBrains Mono', ui-monospace, monospace";
+			g.fillText(telemetry.pressure.toFixed(1) + " bar", 20, 92);
+			lcdTex.needsUpdate = true;
+		}
+		const lcdBezel = new THREE.Mesh(new RoundedBoxGeometry(0.72, 0.28, 0.05, 3, 0.02), matDark);
+		lcdBezel.position.set(0, 2.52, 0.93);
+		machine.add(lcdBezel);
+		const lcdScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.64, 0.22), new THREE.MeshBasicMaterial({ map: lcdTex, toneMapped: false }));
+		lcdScreen.position.set(0, 2.52, 0.972);
+		machine.add(lcdScreen);
+
+		// 4.7 右侧大滚花旋钮(蒸汽/功能选择，横轴)= 交互热点
+		const knob = new THREE.Group();
+		knob.position.set(1.12, 2.12, 0.15);
+		knob.userData = { key: "knob" };
+		const knobBody = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.14, 56), matSteelKnob);
+		knobBody.rotation.z = Math.PI / 2;
+		knob.add(knobBody);
+		const knobRim = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.31, 0.09, 72), matChrome);
+		knobRim.rotation.z = Math.PI / 2;
+		knob.add(knobRim);
+		const knobFace = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.02, 40), matChrome);
+		knobFace.rotation.z = Math.PI / 2;
+		knobFace.position.x = 0.08;
+		knob.add(knobFace);
+		const knobMark = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.02, 0.13), matDark);
+		knobMark.position.set(0.1, 0, 0);
+		knob.add(knobMark);
+		machine.add(knob);
+
+		// 4.8 冲煮组(冲煮头 + 锁环 + 双出水口 + 黑色手柄前左伸出)
+		const groupHead = new THREE.Group();
+		groupHead.position.set(0, 1.62, 0.64);
+		machine.add(groupHead);
+		const headHousing = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.2, 0.44, 40), matChrome);
+		groupHead.add(headHousing);
+		const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.1, 56), matSteelKnob);
+		collar.position.y = -0.26;
+		groupHead.add(collar);
+		const spoutL = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.03, 0.16, 16), matChrome);
+		spoutL.position.set(-0.07, -0.4, 0.02);
+		groupHead.add(spoutL);
+		const spoutR = spoutL.clone();
+		spoutR.position.x = 0.07;
+		groupHead.add(spoutR);
+		const portafilter = new THREE.Group();
+		portafilter.position.set(0, -0.2, 0.02);
+		portafilter.rotation.set(0.16, 0.5, 0);
+		groupHead.add(portafilter);
+		const pfBasket = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.18, 0.12, 32), matChrome);
+		portafilter.add(pfBasket);
+		const pfHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.05, 0.6, 24), matDark);
+		pfHandle.rotation.x = Math.PI / 2;
+		pfHandle.position.set(0, -0.02, 0.42);
+		portafilter.add(pfHandle);
+		const pfEnd = new THREE.Mesh(new THREE.SphereGeometry(0.06, 20, 16), matDark);
+		pfEnd.position.set(0, -0.02, 0.72);
+		portafilter.add(pfEnd);
+
+		// 4.9 蒸汽杖(右侧，黑色套管 + 镀铬管，向下弧出)= 交互热点
+		const steamWand = new THREE.Group();
+		steamWand.position.set(0.78, 1.78, 0.34);
+		steamWand.rotation.set(0.2, 0, 0.45);
+		steamWand.userData = { key: "steam" };
+		const wandSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.055, 0.24, 24), matDark);
+		wandSleeve.position.y = -0.12;
+		steamWand.add(wandSleeve);
+		const wandRod = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.024, 0.7, 20), matChrome);
+		wandRod.position.y = -0.52;
+		steamWand.add(wandRod);
+		const wandTip = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.03, 0.08, 16), matChrome);
+		wandTip.position.y = -0.9;
+		steamWand.add(wandTip);
+		machine.add(steamWand);
+		const wandTipWorld = new THREE.Vector3();
+
+		// 4.10 SANGKEE 红色水箱盖(后顶，品牌记忆点，正面几乎不可见——与实物一致)
+		const tankCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.06, 24), matSteelKnob);
+		tankCollar.position.set(0.5, 2.8, -0.95);
+		machine.add(tankCollar);
+		const tankCap = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.14, 0.1, 24), matRed);
+		tankCap.position.set(0.5, 2.86, -0.95);
+		machine.add(tankCap);
+
+		// 4.11 两只浓缩玻璃杯 + 咖啡液(随萃取升高) + 双股咖啡流
+		const glassMat = new THREE.MeshPhysicalMaterial({
+			color: 0xeef1f4, metalness: 0, roughness: 0.08,
+			transparent: true, opacity: 0.42, ior: 1.45,
+			envMapIntensity: 1.6, clearcoat: 1, clearcoatRoughness: 0.05,
+		});
+		const cupXs = [-0.19, 0.19];
+		cupXs.forEach((cx) => {
+			const cw = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.13, 0.34, 40, 1, true), glassMat);
+			cw.position.set(cx, 0.6, 0.72);
+			machine.add(cw);
+			const cb = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.02, 40), glassMat);
+			cb.position.set(cx, 0.44, 0.72);
+			machine.add(cb);
+		});
+		const coffeeMat = new THREE.MeshStandardMaterial({ color: 0x2b160c, metalness: 0.1, roughness: 0.35, emissive: 0x3a1c0a, emissiveIntensity: 0.4 });
+		const coffee = new THREE.Group();
+		coffee.position.set(0, 0.45, 0);
+		coffee.scale.y = 0.04; // 初始空杯
+		cupXs.forEach((cx) => {
+			const liq = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.12, 0.28, 32), coffeeMat);
+			liq.position.set(cx, 0, 0.72);
+			coffee.add(liq);
+		});
+		coffee.visible = false; // 空杯不显示咖啡(萃取时才出现，避免悬空扁片)
+		machine.add(coffee);
+		const streamMat = new THREE.MeshStandardMaterial({ color: 0x5a2e12, roughness: 0.2, emissive: 0x6b3618, emissiveIntensity: 0.5, transparent: true, opacity: 0.9 });
+		const stream = new THREE.Group();
+		stream.position.set(0, 0.98, 0.7);
+		stream.scale.y = 0;
+		cupXs.forEach((cx) => {
+			const st = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.026, 0.34, 12), streamMat);
+			st.position.set(cx * 0.62, 0, 0.02);
+			stream.add(st);
+		});
+		machine.add(stream);
+
+		// 交互对象集合(供 raycaster) + 屏幕投影锚点
+		const interactive = [powerBtn, powerRing, knob, knobBody, knobRim, knobFace, steamWand, wandSleeve, wandRod];
+		const hotspotAnchors = {
+			power: powerBtn,
+			knob: knobBody,
+			steam: wandSleeve,
+		};
+
+		// 机身所有网格投射真实阴影(玻璃杯除外，避免透明投影异常)
+		machine.traverse((o) => {
+			if (o.isMesh && o.material !== glassMat) o.castShadow = true;
+		});
+
+		/* =========================================================
+		 * 5. GPU 蒸汽粒子(顶点着色器动画，附加混合柔光)
+		 * ======================================================= */
+		function buildSteam(count, spread, height, baseY, baseZ) {
+			const geo = new THREE.BufferGeometry();
+			const pos = new Float32Array(count * 3);
+			const seed = new Float32Array(count);
+			const speed = new Float32Array(count);
+			const scl = new Float32Array(count);
+			for (let i = 0; i < count; i++) {
+				pos[i * 3] = (Math.random() - 0.5) * spread;
+				pos[i * 3 + 1] = baseY;
+				pos[i * 3 + 2] = baseZ + (Math.random() - 0.5) * spread;
+				seed[i] = Math.random();
+				speed[i] = 0.12 + Math.random() * 0.16;
+				scl[i] = 0.5 + Math.random() * 0.9;
+			}
+			geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+			geo.setAttribute("aSeed", new THREE.BufferAttribute(seed, 1));
+			geo.setAttribute("aSpeed", new THREE.BufferAttribute(speed, 1));
+			geo.setAttribute("aScale", new THREE.BufferAttribute(scl, 1));
+
+			const mat = new THREE.ShaderMaterial({
+				transparent: true,
+				depthWrite: false,
+				blending: THREE.AdditiveBlending,
+				uniforms: {
+					uTime: { value: 0 },
+					uSteam: { value: 0 },
+					uHeight: { value: height },
+					uSize: { value: 90 * renderer.getPixelRatio() },
+					uColor: { value: new THREE.Color(0xfff2e6) },
+				},
+				vertexShader: `
+					attribute float aSeed; attribute float aSpeed; attribute float aScale;
+					uniform float uTime; uniform float uHeight; uniform float uSize;
+					varying float vLife;
+					void main() {
+						float t = mod(uTime * aSpeed + aSeed, 1.0);
+						vLife = t;
+						vec3 p = position;
+						p.y += t * uHeight;
+						// 上升时的正弦飘移与扩散
+						p.x += sin(t * 6.2831 + aSeed * 12.0) * 0.14 * t;
+						p.z += cos(t * 5.0 + aSeed * 9.0) * 0.12 * t;
+						vec4 mv = modelViewMatrix * vec4(p, 1.0);
+						gl_PointSize = uSize * aScale * (0.35 + t) / -mv.z;
+						gl_Position = projectionMatrix * mv;
+					}
+				`,
+				fragmentShader: `
+					uniform float uSteam; uniform vec3 uColor;
+					varying float vLife;
+					void main() {
+						float d = distance(gl_PointCoord, vec2(0.5));
+						float alpha = smoothstep(0.5, 0.0, d);
+						// 生命周期两端淡入淡出
+						float fade = smoothstep(0.0, 0.18, vLife) * smoothstep(1.0, 0.55, vLife);
+						gl_FragColor = vec4(uColor, alpha * fade * uSteam * 0.5);
+					}
+				`,
+			});
+			const pts = new THREE.Points(geo, mat);
+			pts.frustumCulled = false;
+			scene.add(pts);
+			return { pts, mat };
+		}
+
+		// 两处蒸汽源：冲煮头(萃取)与蒸汽杖(打奶泡)
+		const brewSteam = buildSteam(PARTICLE_COUNT, 0.5, 1.5, 0.85, 0.72);
+		const wandSteam = buildSteam(Math.floor(PARTICLE_COUNT * 0.5), 0.12, 1.0, 0.0, 0.0);
+
+		// 说明：移除了 UnrealBloom 后期辉光 —— 明亮晨间场景无需泛光(且符合"不要廉价发光")，
+		// 高光由明亮窗光 + 萃取点光 + 加色蒸汽自然呈现；直接渲染，省一整套 pass 开销。
+
+		/* =========================================================
+		 * 7. 相机 —— 演出期由 GSAP 驱动球面基座(applyCamera)，
+		 *    进入探索后交给 OrbitControls：左键旋转 / 右键平移 / 滚轮缩放。
+		 *    两套通过 userControl 标志切换，切换时互相同步，避免跳变。
+		 * ======================================================= */
+		const camState = { radius: 17, azimuth: -1.15, elevation: 0.12, fov: 58, tx: 0, ty: 1.4, tz: 0 };
+		const _tmpTarget = new THREE.Vector3();
+
+		// OrbitControls：左键旋转、右键平移、滚轮缩放；带阻尼更顺滑
+		const controls = new OrbitControls(camera, renderer.domElement);
+		controls.enableDamping = true;
+		controls.dampingFactor = 0.08;
+		controls.rotateSpeed = 0.7;
+		controls.panSpeed = 0.7;
+		controls.zoomSpeed = 0.8;
+		controls.enablePan = true;
+		controls.minDistance = 3.2;
+		controls.maxDistance = 13;
+		controls.maxPolarAngle = Math.PI * 0.52; // 不钻到台面以下
+		controls.target.set(0, 1.4, 0);
+		controls.mouseButtons = {
+			LEFT: THREE.MOUSE.ROTATE,
+			MIDDLE: THREE.MOUSE.DOLLY,
+			RIGHT: THREE.MOUSE.PAN,
+		};
+		controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
+		controls.autoRotateSpeed = 1.1;
+		controls.enabled = false;
+		let userControl = false; // false: GSAP 演出驱动；true: 用户 OrbitControls 驱动
+
+		// 演出期：由球面 camState 计算相机位置(无鼠标视差，鼠标移动不再动镜头)
+		function applyCamera() {
+			const r = camState.radius;
+			const az = camState.azimuth;
+			const el = camState.elevation;
+			camera.position.set(
+				camState.tx + r * Math.cos(el) * Math.sin(az),
+				camState.ty + r * Math.sin(el),
+				camState.tz + r * Math.cos(el) * Math.cos(az)
+			);
+			_tmpTarget.set(camState.tx, camState.ty, camState.tz);
+			camera.lookAt(_tmpTarget);
+			if (camera.fov !== camState.fov) {
+				camera.fov = camState.fov;
+				camera.updateProjectionMatrix();
+			}
+		}
+
+		// 从当前相机反推 camState(交回 GSAP 前调用，保证从用户当前视角平滑接管)
+		function syncCamStateFromCamera() {
+			const off = camera.position.clone().sub(controls.target);
+			camState.radius = off.length();
+			camState.azimuth = Math.atan2(off.x, off.z);
+			camState.elevation = Math.asin(THREE.MathUtils.clamp(off.y / camState.radius, -1, 1));
+			camState.tx = controls.target.x;
+			camState.ty = controls.target.y;
+			camState.tz = controls.target.z;
+			camState.fov = camera.fov;
+		}
+
+		// 交给用户操作：同步 controls 目标与相机，启用 OrbitControls
+		function enableUserControl() {
+			applyCamera();
+			controls.target.set(camState.tx, camState.ty, camState.tz);
+			controls.update();
+			controls.enabled = true;
+			userControl = true;
+		}
+		// 收回给演出：关闭 controls，并把 camState 同步到当前视角
+		function disableUserControl() {
+			if (userControl) syncCamStateFromCamera();
+			controls.autoRotate = false;
+			controls.enabled = false;
+			userControl = false;
+		}
+
+		/* =========================================================
+		 * 8. HUD 遥测代理(GSAP 补间 → 文本)
+		 * ======================================================= */
+		const dom = {
+			phaseName: document.getElementById("phaseName"),
+			phaseTrack: document.getElementById("phaseTrack"),
+			valPressure: document.getElementById("valPressure"),
+			valTemp: document.getElementById("valTemp"),
+			valTime: document.getElementById("valTime"),
+			scrollHint: document.getElementById("scrollHint"),
+			tagline: document.getElementById("tagline"),
+			btnBrew: document.getElementById("btnBrew"),
+			btnOrbit: document.getElementById("btnOrbit"),
+			btnReplay: document.getElementById("btnReplay"),
+			btnTour: document.getElementById("btnTour"),
+			infoCard: document.getElementById("infoCard"),
+			icIdx: document.getElementById("icIdx"),
+			icTitle: document.getElementById("icTitle"),
+			icSpec: document.getElementById("icSpec"),
+			icDesc: document.getElementById("icDesc"),
+			icClose: document.getElementById("icClose"),
+		};
+		const telemetry = { pressure: 0, temp: 21, time: 0 };
+		function syncTelemetry() {
+			dom.valPressure.textContent = telemetry.pressure.toFixed(1);
+			dom.valTemp.textContent = Math.round(telemetry.temp);
+			dom.valTime.textContent = telemetry.time.toFixed(1);
+			drawLCD(); // 机身 LCD 与 HUD 读数联动(仅在读数变化时重绘，无逐帧纹理上传)
+		}
+		function setPhase(name, progress) {
+			dom.phaseName.textContent = name;
+			gsap.to(dom.phaseTrack, { width: `${progress * 100}%`, duration: 0.8, ease: "power2.out" });
+		}
+
+		/* =========================================================
+		 * 9. 主时间线(master) —— 分幕演出：唤醒 / 登场 / 探索
+		 *    嵌套子时间线 + labels + 段落回调，统一编排相机/灯光/主体/UI
+		 * ======================================================= */
+		let master = null;
+		function buildMaster() {
+			const tl = gsap.timeline({ paused: true, defaults: { ease: "power3.inOut" } });
+
+			// —— 幕一：黑场中唤醒轮廓(冷背光先亮，勾边) ——
+			tl.addLabel("wake", 0);
+			tl.call(() => setPhase("01 · 晨光唤醒", 0.2), null, "wake");
+			tl.fromTo(renderer, { toneMappingExposure: 0.3 }, { toneMappingExposure: 0.6, duration: 2.2, ease: "power1.inOut" }, "wake+=0.2");
+			tl.fromTo(sun, { intensity: 0 }, { intensity: 0.7, duration: 2.0 }, "wake+=0.4");
+			tl.fromTo(machine.rotation, { y: -0.9 }, { y: 0, duration: 3.4, ease: "power2.out" }, "wake");
+			tl.fromTo(machine.position, { y: -0.4 }, { y: 0, duration: 3.2, ease: "power2.out" }, "wake");
+			tl.to(camState, { radius: 12, elevation: 0.18, duration: 2.6 }, "wake+=0.3");
+
+			// —— 幕二：主体登场，暖主光唤醒 + 镜头环绕推进 ——
+			tl.addLabel("reveal", "wake+=2.2");
+			tl.call(() => setPhase("02 · 台面主角", 0.5), null, "reveal");
+			tl.to(renderer, { toneMappingExposure: 1.0, duration: 2.6, ease: "power2.out" }, "reveal"); // 晨曦→白天
+			tl.to(sun, { intensity: 2.3, duration: 2.4 }, "reveal");
+			tl.to(fillLight, { intensity: 0.5, duration: 2.0 }, "reveal");
+			tl.to(camState, { azimuth: 0.55, radius: 7.4, elevation: 0.28, fov: 42, duration: 3.4, ease: "power2.inOut" }, "reveal");
+			// 高光扫描：暖光短暂扫过表盘与旋钮(错峰点亮)
+			tl.to(powerRing.material, { emissiveIntensity: 1.6, duration: 0.6, yoyo: true, repeat: 1 }, "reveal+=1.4");
+			tl.to(knob.rotation, { x: -0.55, duration: 1.0, ease: "back.out(1.4)" }, "reveal+=1.6");
+			tl.to(knob.rotation, { x: 0, duration: 0.8 }, "reveal+=2.8");
+
+			// —— 幕三：进入可交互探索，交出镜头控制、亮出热点与控制台 ——
+			tl.addLabel("explore", "reveal+=3.2");
+			tl.call(() => {
+				setPhase("03 · 细节漫游", 0.72);
+				enableInteractive();
+				enableUserControl(); // 演出结束 → 交给用户拖拽旋转/平移
+			}, null, "explore");
+			tl.to(telemetry, { temp: 92, duration: 2.0, onUpdate: syncTelemetry }, "explore-=1");
+			tl.call(() => revealHotspots(true), null, "explore+=0.3");
+
+			return tl;
+		}
+
+		/* =========================================================
+		 * 10. 萃取高潮子时间线(可独立重播，与 master 共存)
+		 *     只驱动"萃取相关"属性，不与相机基座/master 争用同一对象
+		 * ======================================================= */
+		let brewing = false;
+		function playBrew() {
+			if (brewing) return;
+			brewing = true;
+			dom.btnBrew.disabled = true;
+
+			const tl = gsap.timeline({
+				defaults: { ease: "power2.inOut" },
+				onComplete: () => {
+					brewing = false;
+					dom.btnBrew.disabled = false;
+					setPhase("05 · 享用时刻", 1.0);
+					enableUserControl();
+				},
+			});
+
+			coffee.visible = true;
+			tl.call(() => setPhase("04 · 萃取时刻", 0.9));
+			// 镜头压向出水口特写
+			tl.to(camState, { radius: 5.6, azimuth: 0.2, elevation: 0.05, fov: 38, duration: 1.6 }, 0);
+			// 电源环与铭牌能量拉满
+			tl.to(powerRing.material, { emissiveIntensity: 2.2, duration: 0.6 }, 0);
+			tl.to(matAccent, { emissiveIntensity: 1.4, duration: 0.6 }, 0);
+			// 压力表指针扫到 9 bar，遥测联动
+			tl.to(knob.rotation, { x: -0.95, duration: 1.4, ease: "back.out(1.2)" }, 0.4);
+			tl.to(telemetry, { pressure: 9.0, temp: 93, duration: 1.4, onUpdate: syncTelemetry }, 0.4);
+			// 咖啡流落下 + 出水口暖光脉动
+			tl.to(stream.scale, { y: 1, duration: 0.5, ease: "power1.in" }, 0.9);
+			tl.to(brewGlow, { intensity: 3.4, duration: 0.5 }, 0.9);
+			tl.to(brewSteam.mat.uniforms.uSteam, { value: 1, duration: 1.2 }, 1.0);
+			// 计时 + 咖啡液面上升(crema 发光增强)
+			tl.to(telemetry, { time: 27, duration: 4.2, ease: "none", onUpdate: syncTelemetry }, 1.1);
+			tl.to(coffee.scale, { y: 1, duration: 4.0, ease: "power1.inOut" }, 1.1);
+			tl.to(coffee.position, { y: 0.59, duration: 4.0, ease: "power1.inOut" }, 1.1);
+			tl.to(coffeeMat, { emissiveIntensity: 0.9, duration: 2.0, yoyo: true, repeat: 1 }, 1.1);
+			// 出水口暖光呼吸
+			tl.to(brewGlow, { intensity: 1.8, duration: 0.9, yoyo: true, repeat: 3 }, 1.6);
+			// 缓慢环绕欣赏成果
+			tl.to(camState, { azimuth: -0.4, radius: 6.8, duration: 4.2, ease: "sine.inOut" }, 1.2);
+			// 品牌记忆点：标语 "Un sorbo, y todo cambia" 于高潮浮现(仅淡入淡出，保持居中)
+			tl.fromTo(dom.tagline, { opacity: 0, letterSpacing: "0.3em" }, { opacity: 1, letterSpacing: "0.14em", duration: 1.6, ease: "power2.out" }, 2.0);
+
+			// —— 收束：关流、蒸汽消散、指针回落、镜头拉回静态展示位 ——
+			tl.addLabel("settle", 5.4);
+			tl.to(stream.scale, { y: 0, duration: 0.4 }, "settle");
+			tl.to(brewGlow, { intensity: 0.4, duration: 1.2 }, "settle");
+			tl.to(brewSteam.mat.uniforms.uSteam, { value: 0, duration: 1.6 }, "settle");
+			tl.to(knob.rotation, { x: 0, duration: 1.4, ease: "power2.out" }, "settle");
+			tl.to(telemetry, { pressure: 1.2, duration: 1.4, onUpdate: syncTelemetry }, "settle");
+			tl.to(powerRing.material, { emissiveIntensity: 1.4, duration: 1.0 }, "settle");
+			tl.to(matAccent, { emissiveIntensity: 0.6, duration: 1.0 }, "settle");
+			tl.to(dom.tagline, { opacity: 0, duration: 1.0, ease: "power2.in" }, "settle");
+			tl.to(camState, { radius: 8.0, azimuth: 0.4, elevation: 0.3, fov: 42, duration: 2.4, ease: "power2.inOut" }, "settle+=0.4");
+		}
+
+		// 重置杯中咖啡(重播萃取前)
+		function resetBrew() {
+			gsap.killTweensOf([coffee.scale, coffee.position, telemetry]);
+			coffee.visible = false;
+			coffee.scale.y = 0.04;
+			coffee.position.y = 0.45;
+			stream.scale.y = 0;
+			telemetry.pressure = 0;
+			telemetry.time = 0;
+			syncTelemetry();
+		}
+
+		/* =========================================================
+		 * 11. 环绕巡览(cinematic) —— 复用 OrbitControls.autoRotate，可开关
+		 * ======================================================= */
+		function toggleOrbit() {
+			if (!userControl) enableUserControl(); // 若还在演出期，先接管镜头
+			controls.autoRotate = !controls.autoRotate;
+			dom.btnOrbit.classList.toggle("primary", controls.autoRotate);
+		}
+
+		/* =========================================================
+		 * 12. 热点交互：raycaster + hover/click 的 GSAP 响应
+		 * ======================================================= */
+		const raycaster = new THREE.Raycaster();
+		const pointer = new THREE.Vector2();
+		let interactiveReady = false;
+		let pointerMoved = false; // 射线检测节流标志：仅在指针移动后置真
+		let hovered = null;
+		const hotspotEls = {};
+		document.querySelectorAll(".hotspot").forEach((el) => (hotspotEls[el.dataset.key] = el));
+
+		function enableInteractive() { interactiveReady = true; }
+		function revealHotspots(show) {
+			Object.values(hotspotEls).forEach((el) => el.classList.toggle("show", show));
+		}
+
+		function keyFromHit(obj) {
+			let o = obj;
+			while (o) {
+				if (o.userData && o.userData.key) return o.userData.key;
+				o = o.parent;
+			}
+			return null;
+		}
+
+		// 鼠标移动仅用于热点悬停射线检测，不再驱动镜头(镜头由左键拖拽控制)
+		function onPointerMove(e) {
+			const x = (e.touches ? e.touches[0].clientX : e.clientX);
+			const y = (e.touches ? e.touches[0].clientY : e.clientY);
+			pointer.x = (x / window.innerWidth) * 2 - 1;
+			pointer.y = -((y / window.innerHeight) * 2 - 1);
+			pointerMoved = true;
+		}
+
+		function updateHover() {
+			if (!interactiveReady) return;
+			raycaster.setFromCamera(pointer, camera);
+			const hits = raycaster.intersectObjects(interactive, false);
+			const key = hits.length ? keyFromHit(hits[0].object) : null;
+			if (key !== hovered) {
+				// 退出旧热点
+				if (hovered && hotspotEls[hovered]) hotspotEls[hovered].classList.remove("hover");
+				hovered = key;
+				canvas.style.cursor = key ? "pointer" : "default";
+				if (key && hotspotEls[key]) {
+					hotspotEls[key].classList.add("hover");
+					// 悬停微反馈：对应部件轻微抬升/发光
+					pulseHotspot(key, true);
+				}
+			}
+		}
+
+		// 悬停/离开的部件级 GSAP 微交互
+		function pulseHotspot(key, enter) {
+			if (key === "power") {
+				gsap.to(powerRing.material, { emissiveIntensity: enter ? 2.0 : 1.4, duration: 0.4 });
+				gsap.to(powerBtn.position, { z: enter ? 0.31 : 0.34, duration: 0.4, ease: "power2.out" });
+			} else if (key === "knob") {
+				gsap.to(knob.scale, { x: enter ? 1.08 : 1, y: enter ? 1.08 : 1, z: enter ? 1.08 : 1, duration: 0.4, ease: "back.out(2)" });
+			} else if (key === "steam") {
+				gsap.to(steamWand.rotation, { z: enter ? 0.55 : 0.45, duration: 0.4, ease: "power2.out" });
+			}
+		}
+
+		function onClick() {
+			if (!interactiveReady) return;
+			if (!hovered) { if (focusIdx >= 0 && !tourActive) exitFocus(); return; }
+			const key = hovered;
+			if (keyToFocus[key] !== undefined) { stopTour(); enterFocus(keyToFocus[key]); }
+			if (key === "power") {
+				// 电源：环形能量脉冲 + 主体一次呼吸
+				gsap.timeline()
+					.to(powerRing.scale, { x: 1.4, y: 1.4, duration: 0.3, ease: "power2.out" })
+					.to(powerRing.scale, { x: 1, y: 1, duration: 0.5, ease: "elastic.out(1,0.5)" })
+					.to(powerRing.material, { emissiveIntensity: 3, duration: 0.2, yoyo: true, repeat: 1 }, 0)
+					.to(machine.rotation, { y: machine.rotation.y + 0.12, duration: 0.4, yoyo: true, repeat: 1, ease: "sine.inOut" }, 0);
+			} else if (key === "knob") {
+				// 压力旋钮：拧动 + 指针弹跳 + 压力读数跳变
+				gsap.timeline()
+					.to(knob.rotation, { x: knob.rotation.x - Math.PI * 0.6, duration: 0.7, ease: "back.out(1.5)" })
+					.to(telemetry, { pressure: 6.5, duration: 0.5, onUpdate: syncTelemetry, yoyo: true, repeat: 1 }, 0);
+			} else if (key === "steam") {
+				// 蒸汽阀：拧阀 + 喷出一阵蒸汽
+				gsap.to(steamWand.rotation, { z: 0.62, duration: 0.5, yoyo: true, repeat: 1, ease: "power2.inOut" });
+				gsap.timeline()
+					.to(wandSteam.mat.uniforms.uSteam, { value: 1, duration: 0.6 })
+					.to(wandSteam.mat.uniforms.uSteam, { value: 0, duration: 1.6, ease: "power2.in" }, "+=1.4");
+			}
+		}
+
+		/* =========================================================
+		 * 13b. 部件聚焦 + 卖点导览(围绕真实功能点)
+		 * ======================================================= */
+		// 每个焦点对应真实部件/卖点：镜头位姿 + 参数 + 说明
+		const focusPoints = [
+			{ key: "power", title: "电源与操作面板", spec: "POWER · 单杯 / 双杯 / 蒸汽", desc: "一键开机，30 秒极速预热；四枚金属按键直控单份、双份与蒸汽，操作一目了然。", cam: { azimuth: 0.34, elevation: 0.16, radius: 4.2, tx: 0, ty: 2.3, tz: 0.4, fov: 40 } },
+			{ key: "lcd", title: "PID 数字控温", spec: "PID · LCD 实时水温", desc: "PID 恒温算法把水温稳定在理想区间，LCD 实时显示，萃取风味更稳定可控。", cam: { azimuth: 0.12, elevation: 0.2, radius: 3.5, tx: 0, ty: 2.5, tz: 0.4, fov: 36 } },
+			{ key: "group", title: "20 Bar 冲煮头", spec: "20 BAR · 手柄冲煮 · 自动停", desc: "20 Bar 高压萃取配合金属手柄，压出醇厚 crema；单/双份自动停，出品稳定。", cam: { azimuth: 0.28, elevation: -0.04, radius: 3.6, tx: 0, ty: 1.45, tz: 0.55, fov: 40 } },
+			{ key: "steam", title: "360° 蒸汽棒", spec: "360° · 微奶泡", desc: "360° 旋转蒸汽棒打出绵密微奶泡，卡布奇诺、拿铁拉花随心，在家也有咖啡师手感。", cam: { azimuth: 0.92, elevation: 0.05, radius: 3.6, tx: 0.55, ty: 1.5, tz: 0.35, fov: 42 } },
+			{ key: "tank", title: "1.8L 可拆水箱", spec: "1.8L · 红盖易注水", desc: "1.8L 透明大容量水箱可拆卸，标志性红盖开合注水便捷，随时看清剩余水量。", cam: { azimuth: -0.62, elevation: 0.4, radius: 5.2, tx: 0.2, ty: 2.5, tz: -0.5, fov: 44 } },
+		];
+		const keyToFocus = { power: 0, knob: 3, steam: 3 };
+		let focusIdx = -1, tourActive = false, tourTimer = null;
+
+		function enterFocus(i) {
+			const f = focusPoints[i];
+			if (!f) return;
+			focusIdx = i;
+			controls.autoRotate = false;
+			dom.btnOrbit.classList.remove("primary");
+			controls.enabled = false;
+			userControl = false; // 交回演出脚本，GSAP 平滑推镜到部件
+			gsap.killTweensOf(camState);
+			gsap.to(camState, { azimuth: f.cam.azimuth, elevation: f.cam.elevation, radius: f.cam.radius, tx: f.cam.tx, ty: f.cam.ty, tz: f.cam.tz, fov: f.cam.fov, duration: 1.3, ease: "power3.inOut" });
+			dom.icIdx.textContent = String(i + 1).padStart(2, "0") + " / " + String(focusPoints.length).padStart(2, "0");
+			dom.icTitle.textContent = f.title;
+			dom.icSpec.textContent = f.spec;
+			dom.icDesc.textContent = f.desc;
+			dom.infoCard.classList.add("show");
+		}
+		function exitFocus() {
+			stopTour();
+			if (focusIdx < 0) { dom.infoCard.classList.remove("show"); return; }
+			focusIdx = -1;
+			dom.infoCard.classList.remove("show");
+			enableUserControl(); // 从当前视角交回自由旋转
+		}
+		function stopTour() {
+			tourActive = false;
+			if (tourTimer) { tourTimer.kill(); tourTimer = null; }
+			dom.btnTour.classList.remove("primary");
+		}
+		function startTour() {
+			if (tourActive) { stopTour(); exitFocus(); return; }
+			if (brewing) return;
+			tourActive = true;
+			dom.btnTour.classList.add("primary");
+			let i = 0;
+			const step = () => {
+				enterFocus(i);
+				i++;
+				if (i < focusPoints.length) tourTimer = gsap.delayedCall(4.2, step);
+				else tourTimer = gsap.delayedCall(4.2, () => { tourActive = false; dom.btnTour.classList.remove("primary"); exitFocus(); });
+			};
+			step();
+		}
+
+		/* =========================================================
+		 * 14. 响应式 resize
+		 * ======================================================= */
+		function onResize() {
+			const w = window.innerWidth;
+			const h = window.innerHeight;
+			camera.aspect = w / h;
+			camera.updateProjectionMatrix();
+			renderer.setPixelRatio(Math.min(window.devicePixelRatio, MAX_DPR));
+			renderer.setSize(w, h);
+		}
+		window.addEventListener("resize", onResize);
+
+		/* =========================================================
+		 * 15. 热点标签屏幕投影(每帧跟随 3D 锚点)
+		 * ======================================================= */
+		const _proj = new THREE.Vector3();
+		function projectHotspots() {
+			for (const key in hotspotAnchors) {
+				const el = hotspotEls[key];
+				if (!el || !el.classList.contains("show")) continue;
+				hotspotAnchors[key].getWorldPosition(_proj);
+				_proj.project(camera);
+				const behind = _proj.z > 1;
+				el.style.left = `${(_proj.x * 0.5 + 0.5) * window.innerWidth}px`;
+				el.style.top = `${(-_proj.y * 0.5 + 0.5) * window.innerHeight}px`;
+				el.style.opacity = behind ? 0 : 1;
+			}
+		}
+
+		/* =========================================================
+		 * 16. 渲染循环
+		 * ======================================================= */
+		const clock = new THREE.Clock();
+		function tick() {
+			const t = clock.getElapsedTime();
+
+			// 相机：用户操作期走 OrbitControls(阻尼)，演出期走 GSAP 球面基座
+			if (userControl) controls.update();
+			else applyCamera();
+
+			// 性能优化：射线检测只在指针移动时执行，避免每帧对交互体求交
+			if (pointerMoved) {
+				updateHover();
+				pointerMoved = false;
+			}
+			projectHotspots();
+
+			// 蒸汽时间推进(GPU 顶点着色器动画，CPU 侧仅更新一个 uniform)
+			brewSteam.mat.uniforms.uTime.value = t;
+			wandSteam.mat.uniforms.uTime.value = t;
+			dustMat.uniforms.uTime.value = t;
+			// 蒸汽杖喷嘴世界坐标 → 校正 wandSteam 源(随主体旋转)
+			wandTip.getWorldPosition(wandTipWorld);
+			wandSteam.pts.position.copy(wandTipWorld);
+
+			renderer.render(scene, camera);
+		}
+		renderer.setAnimationLoop(tick);
+
+		// 性能优化：标签页不可见时暂停渲染循环，省电省 GPU
+		document.addEventListener("visibilitychange", () => {
+			renderer.setAnimationLoop(document.hidden ? null : tick);
+		});
+
+		/* =========================================================
+		 * 17. 事件绑定 + 启动序列
+		 * ======================================================= */
+		window.addEventListener(isTouch ? "touchmove" : "pointermove", onPointerMove, { passive: true });
+		window.addEventListener("click", onClick);
+		if (isTouch) window.addEventListener("touchstart", (e) => { onPointerMove(e); }, { passive: true });
+
+		dom.btnBrew.addEventListener("click", (e) => { e.stopPropagation(); stopTour(); focusIdx = -1; dom.infoCard.classList.remove("show"); disableUserControl(); resetBrew(); playBrew(); });
+		dom.btnOrbit.addEventListener("click", (e) => { e.stopPropagation(); stopTour(); focusIdx = -1; dom.infoCard.classList.remove("show"); toggleOrbit(); });
+		dom.btnTour.addEventListener("click", (e) => { e.stopPropagation(); startTour(); });
+		dom.icClose.addEventListener("click", (e) => { e.stopPropagation(); exitFocus(); });
+		dom.btnReplay.addEventListener("click", (e) => {
+			e.stopPropagation();
+			stopTour();
+			focusIdx = -1;
+			dom.infoCard.classList.remove("show");
+			disableUserControl();
+			resetBrew();
+			revealHotspots(false);
+			interactiveReady = false;
+			// 复位相机基座后重播 master(结束时在 explore 段再次交给用户)
+			gsap.killTweensOf(camState);
+			camState.radius = 17; camState.azimuth = -1.15; camState.elevation = 0.12; camState.fov = 58;
+			camState.tx = 0; camState.ty = 1.4; camState.tz = 0;
+			master.pause(0);
+			master.play(0);
+		});
+
+		// 加载序幕：模拟资源就绪进度，完成后揭幕并播放开场
+		function boot() {
+			master = buildMaster();
+			syncTelemetry();
+
+			const loader = document.getElementById("loader");
+			const loadBar = document.getElementById("loadBar");
+			const loadPct = document.getElementById("loadPct");
+			const prog = { v: 0 };
+
+			gsap.to(prog, {
+				v: 100,
+				duration: 1.6,
+				ease: "power1.inOut",
+				onUpdate: () => {
+					loadBar.style.width = `${prog.v}%`;
+					loadPct.textContent = `预热 ${Math.round(prog.v)}%`;
+				},
+				onComplete: () => {
+					loader.classList.add("hidden");
+					if (reduceMotion) {
+						// 减少动态：直接跳到可交互静态终态，不做镜头演出
+						master.progress(1);
+						enableInteractive();
+						revealHotspots(true);
+						telemetry.temp = 92;
+						telemetry.pressure = 1.2;
+						syncTelemetry();
+						setPhase("享用时刻", 1.0);
+						enableUserControl();
+					} else {
+						// 自动播放电影级开场分幕(唤醒 → 登场 → 探索)
+						master.play(0);
+					}
+				},
+			});
+		}
+
+		// 等字体、HDRI 环境与首帧就绪再启动，避免闪烁/无反射
+		const fontsReady = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
+		Promise.all([fontsReady, hdrPromise]).then(() => { if (!master) boot(); });
+		// 兜底超时：HDRI/字体异常也不卡死开场
+		setTimeout(() => { if (!master) boot(); }, 6000);
+	</script>
+</body>
+</html>
