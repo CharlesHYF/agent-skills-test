@@ -42,6 +42,12 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["--prefix", "higgsfield-test", "run", "dev"],
       "port": 5178
+    },
+    {
+      "name": "taste-skill",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["-m", "http.server", "4321", "--directory", "taste-skill"],
+      "port": 4321
     }
   ]
 }

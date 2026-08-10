@@ -1,0 +1,609 @@
+<!--
+	文件：index.html
+	用途：Ensemble 智能体编排平台官网 · 单页落地站结构
+	说明：自包含静态站点,遵循 design-taste-frontend(克制高级 · 编辑式技术风)
+	作者：Charles
+	日期：2026-08-10
+-->
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Ensemble · 智能体编排平台</title>
+<meta name="description" content="Ensemble 是面向工程团队的智能体编排平台。在一个平台里创建、编排与运维多智能体系统,让它们像一支训练有素的团队一样协同工作。" />
+<meta name="theme-color" content="#F3F2EE" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#121110" media="(prefers-color-scheme: dark)" />
+<meta property="og:title" content="Ensemble · 智能体编排平台" />
+<meta property="og:description" content="创建、编排、运维你的 AI 智能体,在一个平台里。" />
+<meta property="og:type" content="website" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231A1813'/%3E%3Cg fill='none' stroke='%23E4502A' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='16' cy='9' r='2.4'/%3E%3Ccircle cx='9' cy='22' r='2.4'/%3E%3Ccircle cx='23' cy='22' r='2.4'/%3E%3Cpath d='M16 11.4 10.6 19.8M16 11.4 21.4 19.8M11 22h10'/%3E%3C/g%3E%3C/svg%3E" />
+<link rel="stylesheet" href="styles.css" />
+
+<!-- 主题初始化：在首帧前定好 light/dark,避免闪烁 -->
+<script>
+	(function () {
+		document.documentElement.classList.add("js");
+		try {
+			var saved = localStorage.getItem("ensemble-theme");
+			var sys = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+			document.documentElement.dataset.theme = saved || sys;
+		} catch (e) {
+			document.documentElement.dataset.theme = "light";
+		}
+	})();
+</script>
+
+<!-- 固定层：极轻颗粒质感 + 顶部滚动哨兵 -->
+<div class="grain" aria-hidden="true"></div>
+<span id="scroll-sentinel" aria-hidden="true"></span>
+
+<!-- ============================ 顶部导航 ============================ -->
+<header class="site-header" id="top">
+	<div class="wrap header-inner">
+		<a class="brand" href="#top" aria-label="Ensemble 首页">
+			<svg class="brand-mark" viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
+				<g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+					<circle cx="16" cy="8" r="2.6" />
+					<circle cx="8" cy="23" r="2.6" />
+					<circle cx="24" cy="23" r="2.6" />
+					<path d="M16 10.6 9.4 20.6M16 10.6 22.6 20.6M10.4 23h11.2" />
+				</g>
+			</svg>
+			<span class="brand-word">Ensemble</span>
+		</a>
+
+		<nav class="nav" aria-label="主导航">
+			<a href="#orchestrate">编排</a>
+			<a href="#create">创建</a>
+			<a href="#observe">可观测</a>
+			<a href="#pricing">定价</a>
+			<a href="#docs">文档</a>
+		</nav>
+
+		<div class="header-actions">
+			<button class="theme-toggle" type="button" aria-label="切换深浅色" title="切换深浅色">
+				<svg class="i-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="12" cy="12" r="4.2" /><path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M18.4 5.6l-1.6 1.6M7.2 16.8l-1.6 1.6" /></g></svg>
+				<svg class="i-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" d="M20 14.2A8 8 0 1 1 9.8 4 6.4 6.4 0 0 0 20 14.2Z" /></svg>
+			</button>
+			<a class="link-quiet hide-sm" href="#docs">登录</a>
+			<a class="btn btn-primary" href="#pricing">免费开始</a>
+			<button class="menu-toggle" type="button" aria-label="打开菜单" aria-expanded="false" aria-controls="mobile-menu">
+				<svg class="i-menu" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16" /></svg>
+				<svg class="i-close" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" d="M6 6l12 12M18 6 6 18" /></svg>
+			</button>
+		</div>
+	</div>
+
+	<!-- 移动端下拉菜单 -->
+	<div class="mobile-menu" id="mobile-menu" hidden>
+		<a href="#orchestrate">编排</a>
+		<a href="#create">创建</a>
+		<a href="#observe">可观测</a>
+		<a href="#pricing">定价</a>
+		<a href="#docs">文档</a>
+		<a class="btn btn-primary btn-block" href="#pricing">免费开始</a>
+	</div>
+</header>
+
+<main>
+	<!-- ============================ Hero ============================ -->
+	<section class="hero wrap" aria-labelledby="hero-title">
+		<div class="hero-copy">
+			<p class="eyebrow" data-reveal>智能体编排平台</p>
+			<h1 class="hero-title" id="hero-title" data-reveal data-delay="60">
+				编排你的智能体,<br />像指挥一支合奏。
+			</h1>
+			<p class="hero-sub" data-reveal data-delay="140">
+				在一个平台里创建、编排与运维多智能体系统,让它们协同完成真实工作,而不是各自为战。
+			</p>
+			<div class="hero-cta" data-reveal data-delay="220">
+				<a class="btn btn-primary btn-lg" href="#pricing">免费开始</a>
+				<a class="btn btn-ghost btn-lg" href="#orchestrate">
+					看编排如何工作
+					<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M5 12h13M13 6l6 6-6 6" /></svg>
+				</a>
+			</div>
+		</div>
+
+		<!-- 主视觉：实时编排画布(真实渲染的示意组件,非截图) -->
+		<div class="hero-canvas" data-reveal data-delay="180" aria-hidden="true">
+			<div class="canvas-caption">编排画布 · 实时示意</div>
+			<svg class="orch-graph" viewBox="0 0 620 480" role="img">
+				<defs>
+					<radialGradient id="halo" cx="50%" cy="50%" r="50%">
+						<stop offset="0%" stop-color="var(--accent)" stop-opacity="0.16" />
+						<stop offset="100%" stop-color="var(--accent)" stop-opacity="0" />
+					</radialGradient>
+				</defs>
+
+				<!-- 背景引导环 -->
+				<circle class="guide" cx="310" cy="240" r="150" />
+				<circle class="guide" cx="310" cy="240" r="210" />
+				<circle cx="310" cy="240" r="180" fill="url(#halo)" />
+
+				<!-- 连接线 -->
+				<g class="edges">
+					<path class="edge" d="M310 240 Q200 150 150 112" />
+					<path class="edge" d="M310 240 Q420 150 480 118" />
+					<path class="edge" d="M310 240 Q450 260 512 300" />
+					<path class="edge" d="M310 240 Q332 350 328 420" />
+					<path class="edge" d="M310 240 Q182 268 116 320" />
+				</g>
+
+				<!-- 流动的数据包(纯 CSS offset-path 驱动) -->
+				<g class="packets">
+					<circle class="pkt pkt-1" r="3.4" />
+					<circle class="pkt pkt-2" r="3.4" />
+					<circle class="pkt pkt-3" r="3.4" />
+					<circle class="pkt pkt-4" r="3.4" />
+					<circle class="pkt pkt-5" r="3.4" />
+				</g>
+
+				<!-- 卫星智能体节点 -->
+				<g class="node" transform="translate(150 112)">
+					<rect x="-48" y="-18" width="96" height="36" rx="18" />
+					<circle class="dot" cx="-32" cy="0" r="3" />
+					<text x="-20" y="4">检索</text>
+				</g>
+				<g class="node" transform="translate(480 118)">
+					<rect x="-48" y="-18" width="96" height="36" rx="18" />
+					<circle class="dot" cx="-32" cy="0" r="3" />
+					<text x="-20" y="4">编码</text>
+				</g>
+				<g class="node" transform="translate(512 300)">
+					<rect x="-48" y="-18" width="96" height="36" rx="18" />
+					<circle class="dot" cx="-32" cy="0" r="3" />
+					<text x="-20" y="4">审阅</text>
+				</g>
+				<g class="node" transform="translate(328 420)">
+					<rect x="-48" y="-18" width="96" height="36" rx="18" />
+					<circle class="dot" cx="-32" cy="0" r="3" />
+					<text x="-20" y="4">工具</text>
+				</g>
+				<g class="node" transform="translate(116 320)">
+					<rect x="-48" y="-18" width="96" height="36" rx="18" />
+					<circle class="dot" cx="-32" cy="0" r="3" />
+					<text x="-20" y="4">记忆</text>
+				</g>
+
+				<!-- 中枢：调度节点 -->
+				<g class="node node-core" transform="translate(310 240)">
+					<rect x="-58" y="-24" width="116" height="48" rx="24" />
+					<circle class="dot core-dot" cx="-38" cy="0" r="3.6" />
+					<text x="-24" y="5">调度中枢</text>
+				</g>
+			</svg>
+
+			<div class="canvas-legend">
+				<span><i class="lg-dot"></i>运行中</span>
+				<span class="mono">5 个智能体 · 1 条链路</span>
+			</div>
+		</div>
+	</section>
+
+	<!-- ============================ 社会证明 / 使用团队 ============================ -->
+	<section class="logos wrap" aria-label="使用团队">
+		<p class="logos-lead" data-reveal>以下团队已在生产环境中运行 Ensemble</p>
+		<ul class="logo-row" data-reveal data-delay="80">
+			<li><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/></svg><span>云枢数据</span></li>
+			<li><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 20 12 4l8 16Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span>砺石智能</span></li>
+			<li><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4 12h16" stroke="currentColor" stroke-width="1.6"/></svg><span>观澜科技</span></li>
+			<li><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/></svg><span>拓扑网络</span></li>
+			<li><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 18V6l6 6 6-6v12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span>溯洄实验室</span></li>
+			<li><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="8" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="16" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><span>九序云</span></li>
+		</ul>
+	</section>
+
+	<!-- ============================ 为什么需要编排层 ============================ -->
+	<section class="why wrap" aria-labelledby="why-title">
+		<h2 class="why-title" id="why-title" data-reveal>
+			单个智能体能演示,<br />一群智能体才能交付。
+		</h2>
+		<p class="why-body" data-reveal data-delay="80">
+			真实任务需要分工、交接与纠错。Ensemble 提供介于模型与业务之间的编排层,让多个智能体稳定地协同工作:该串行时串行,该并行时并行,出错时能重试与兜底,而不是把一切塞进一个越写越长的提示词里。
+		</p>
+		<div class="why-metrics" data-reveal data-delay="160">
+			<div class="metric">
+				<span class="metric-num mono">1</span>
+				<span class="metric-label">一层编排,统管所有智能体与工具</span>
+			</div>
+			<div class="metric">
+				<span class="metric-num mono">0</span>
+				<span class="metric-label">上下文在交接之间零丢失</span>
+			</div>
+			<div class="metric">
+				<span class="metric-num mono">∞</span>
+				<span class="metric-label">从单智能体到复杂多智能体的自由伸缩</span>
+			</div>
+		</div>
+	</section>
+
+	<!-- ============================ 编排引擎(旗舰能力) ============================ -->
+	<section class="feature orchestrate wrap" id="orchestrate" aria-labelledby="orch-title">
+		<div class="feature-copy">
+			<p class="eyebrow" data-reveal>编排引擎</p>
+			<h2 class="feature-title" id="orch-title" data-reveal data-delay="60">
+				把智能体连成一条<br />可靠的协作链路。
+			</h2>
+			<p class="feature-body" data-reveal data-delay="120">
+				在可视化画布上定义谁、在什么时候、做什么。顺序、并行、条件分支、失败重试,都在你的掌控之中。每一次交接都有据可查,每一步状态都一目了然。
+			</p>
+			<ul class="check-list" data-reveal data-delay="180">
+				<li><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5 10 17l9-10" /></svg>并行分发与结果合并</li>
+				<li><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5 10 17l9-10" /></svg>条件路由与人工审批节点</li>
+				<li><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5 10 17l9-10" /></svg>失败自动重试与优雅兜底</li>
+			</ul>
+		</div>
+
+		<!-- 编排流程图(真实 SVG 信息图,滚动时描边) -->
+		<div class="feature-visual" data-reveal data-delay="120" aria-hidden="true">
+			<svg class="flow" viewBox="0 0 560 360" role="img">
+				<g class="flow-edges">
+					<path class="fe" d="M92 180 H176" />
+					<path class="fe" d="M262 180 C300 180 300 92 352 92" />
+					<path class="fe" d="M262 180 H352" />
+					<path class="fe" d="M262 180 C300 180 300 268 352 268" />
+					<path class="fe" d="M448 92 C494 92 494 180 494 180 H500" />
+					<path class="fe" d="M448 180 H500" />
+					<path class="fe" d="M448 268 C494 268 494 180 500 180" />
+				</g>
+
+				<g class="flow-node fn-in">
+					<rect x="16" y="158" width="76" height="44" rx="12" />
+					<text x="54" y="184">输入</text>
+				</g>
+				<g class="flow-node fn-core">
+					<rect x="176" y="152" width="86" height="56" rx="14" />
+					<text x="219" y="176">调度</text>
+					<text class="fn-sub" x="219" y="194">Orchestrator</text>
+				</g>
+
+				<g class="flow-node fn-agent">
+					<rect x="352" y="70" width="96" height="44" rx="12" />
+					<circle cx="368" cy="92" r="2.6" class="fdot" />
+					<text x="384" y="96">检索</text>
+				</g>
+				<g class="flow-node fn-agent">
+					<rect x="352" y="158" width="96" height="44" rx="12" />
+					<circle cx="368" cy="180" r="2.6" class="fdot" />
+					<text x="384" y="184">推理</text>
+				</g>
+				<g class="flow-node fn-agent">
+					<rect x="352" y="246" width="96" height="44" rx="12" />
+					<circle cx="368" cy="268" r="2.6" class="fdot" />
+					<text x="384" y="272">审阅</text>
+				</g>
+
+				<g class="flow-node fn-out">
+					<rect x="500" y="158" width="44" height="44" rx="12" />
+					<path d="M514 180 l6 6 10 -12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="fn-check" />
+				</g>
+			</svg>
+			<div class="flow-tags mono">
+				<span>并行</span><span>条件路由</span><span>重试</span>
+			</div>
+		</div>
+	</section>
+
+	<!-- ============================ 创建智能体 ============================ -->
+	<section class="create wrap" id="create" aria-labelledby="create-title">
+		<div class="create-head">
+			<h2 class="section-title" id="create-title" data-reveal>定义一个智能体,像描述一位同事。</h2>
+			<p class="section-sub" data-reveal data-delay="80">
+				给它一个角色、一组工具、一段记忆和几条边界。选好模型,写下目标,剩下的交给运行时。
+			</p>
+		</div>
+
+		<!-- 真实可交互的配置组件(示例) -->
+		<div class="builder" data-reveal data-delay="140">
+			<div class="builder-head">
+				<div class="builder-title">
+					<span class="tick"></span>
+					新建智能体
+				</div>
+				<span class="builder-note mono">示例配置</span>
+			</div>
+
+			<div class="builder-body">
+				<div class="field">
+					<label for="b-name">名称</label>
+					<input id="b-name" type="text" value="客服分诊 Agent" spellcheck="false" />
+				</div>
+
+				<div class="field">
+					<label for="b-goal">角色与目标</label>
+					<textarea id="b-goal" rows="2" spellcheck="false">读懂用户来信,判断意图与紧急程度,分派给合适的下游智能体,并起草首轮回复。</textarea>
+				</div>
+
+				<div class="field-row">
+					<div class="field">
+						<label for="b-model">模型</label>
+						<div class="select-wrap">
+							<select id="b-model">
+								<option>旗舰推理模型</option>
+								<option>均衡通用模型</option>
+								<option>自托管模型</option>
+							</select>
+							<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6" /></svg>
+						</div>
+					</div>
+					<div class="field">
+						<label for="b-mem">长期记忆</label>
+						<button id="b-mem" class="switch is-on" type="button" role="switch" aria-checked="true">
+							<span class="switch-knob"></span>
+							<span class="switch-text">已开启</span>
+						</button>
+					</div>
+				</div>
+
+				<div class="field">
+					<label>可用工具</label>
+					<div class="chips" role="group" aria-label="可用工具">
+						<button type="button" class="chip is-on" aria-pressed="true">网页检索</button>
+						<button type="button" class="chip is-on" aria-pressed="true">代码执行</button>
+						<button type="button" class="chip" aria-pressed="false">数据库查询</button>
+						<button type="button" class="chip" aria-pressed="false">发送邮件</button>
+						<button type="button" class="chip" aria-pressed="false">自定义 API</button>
+					</div>
+				</div>
+			</div>
+
+			<div class="builder-foot">
+				<span class="builder-hint mono">2 个工具已启用</span>
+				<button type="button" class="btn btn-primary btn-sm">保存并测试</button>
+			</div>
+		</div>
+	</section>
+
+	<!-- ============================ 可观测与运维(Bento) ============================ -->
+	<section class="observe wrap" id="observe" aria-labelledby="observe-title">
+		<div class="observe-head">
+			<h2 class="section-title" id="observe-title" data-reveal>上线之后,才是真正的开始。</h2>
+			<p class="section-sub" data-reveal data-delay="80">
+				每一次运行都可追溯,每一次回归都有评测,每一次变更都能回滚。
+			</p>
+		</div>
+
+		<div class="bento">
+			<!-- 追踪(大格,带 trace 迷你图) -->
+			<article class="cell cell-trace" data-reveal>
+				<div class="cell-text">
+					<h3>全链路追踪</h3>
+					<p>展开任意一次运行,逐节点查看输入、输出、耗时与 token,定位问题不再靠猜。</p>
+				</div>
+				<svg class="trace-viz" viewBox="0 0 320 96" aria-hidden="true">
+					<g class="trace-rows">
+						<rect x="0" y="14" width="150" height="10" rx="5" />
+						<rect x="24" y="34" width="96" height="10" rx="5" />
+						<rect x="130" y="34" width="120" height="10" rx="5" />
+						<rect x="48" y="54" width="70" height="10" rx="5" />
+						<rect x="150" y="54" width="150" height="10" rx="5" class="accent-bar" />
+						<rect x="180" y="74" width="90" height="10" rx="5" />
+					</g>
+				</svg>
+			</article>
+
+			<!-- 评测 -->
+			<article class="cell cell-evals" data-reveal data-delay="60">
+				<div class="cell-text">
+					<h3>评测与回归</h3>
+					<p>把真实用例沉淀为评测集,每次改动自动跑分,回归无处遁形。</p>
+				</div>
+				<div class="evals-viz mono" aria-hidden="true">
+					<span class="pass">通过 47</span>
+					<span class="fail">回归 2</span>
+					<span class="muted">示例</span>
+				</div>
+			</article>
+
+			<!-- 版本回滚 -->
+			<article class="cell" data-reveal>
+				<div class="cell-text">
+					<h3>版本与回滚</h3>
+					<p>每一版提示词与编排都有历史,一键回到任意时刻。</p>
+				</div>
+			</article>
+
+			<!-- 护栏(带底纹) -->
+			<article class="cell cell-guard" data-reveal data-delay="60">
+				<div class="cell-text">
+					<h3>安全护栏</h3>
+					<p>为输入输出设定策略与限额,把风险挡在上线之前。</p>
+				</div>
+			</article>
+
+			<!-- 成本(带 sparkline) -->
+			<article class="cell cell-cost" data-reveal data-delay="120">
+				<div class="cell-text">
+					<h3>成本与配额</h3>
+					<p>按智能体、按团队看清每一分花销。</p>
+				</div>
+				<svg class="spark" viewBox="0 0 200 56" aria-hidden="true">
+					<polyline class="spark-line" points="4,44 30,38 56,42 82,26 108,30 134,18 160,22 196,10" />
+				</svg>
+				<span class="cost-note mono">示例数据</span>
+			</article>
+
+			<!-- 部署(强调条) -->
+			<article class="cell cell-deploy" data-reveal>
+				<div class="cell-text">
+					<h3>一键部署为 API</h3>
+					<p>把任意编排链路发布为带鉴权与限流的接口,前端直接调用,无需自建服务。</p>
+				</div>
+				<a class="cell-link" href="#docs">
+					查看部署文档
+					<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M5 12h13M13 6l6 6-6 6" /></svg>
+				</a>
+			</article>
+		</div>
+	</section>
+
+	<!-- ============================ 如何工作(四步) ============================ -->
+	<section class="how wrap" id="how" aria-labelledby="how-title">
+		<h2 class="section-title center" id="how-title" data-reveal>从想法到上线,四步。</h2>
+		<ol class="steps">
+			<li class="step" data-reveal>
+				<span class="step-idx mono">01</span>
+				<h3>定义智能体</h3>
+				<p>设定角色、工具、模型与记忆。</p>
+			</li>
+			<li class="step" data-reveal data-delay="80">
+				<span class="step-idx mono">02</span>
+				<h3>编排流程</h3>
+				<p>在画布上连接、分支与并行。</p>
+			</li>
+			<li class="step" data-reveal data-delay="160">
+				<span class="step-idx mono">03</span>
+				<h3>评测调优</h3>
+				<p>用真实用例回归,放心迭代。</p>
+			</li>
+			<li class="step" data-reveal data-delay="240">
+				<span class="step-idx mono">04</span>
+				<h3>部署观测</h3>
+				<p>一键上线,持续追踪每一次运行。</p>
+			</li>
+		</ol>
+	</section>
+
+	<!-- ============================ 构建者证言 ============================ -->
+	<section class="voices wrap" aria-labelledby="voices-title">
+		<h2 class="section-title" id="voices-title" data-reveal>构建者怎么说。</h2>
+		<div class="voices-grid">
+			<blockquote class="quote quote-lead" data-reveal>
+				<p>我们把三个各自为战的脚本智能体,换成一条 Ensemble 编排链路。交接不再丢上下文,排障时间从一整天缩到二十分钟。</p>
+				<footer>
+					<span class="q-name">沈亦舟</span>
+					<span class="q-role">平台工程负责人 · 云枢数据</span>
+				</footer>
+			</blockquote>
+			<blockquote class="quote" data-reveal data-delay="80">
+				<p>评测能跑在真实用例上,这让我们敢于频繁改提示词,而不是每次都提心吊胆。</p>
+				<footer>
+					<span class="q-name">林见夏</span>
+					<span class="q-role">AI 产品经理 · 观澜科技</span>
+				</footer>
+			</blockquote>
+			<blockquote class="quote" data-reveal data-delay="160">
+				<p>可视化画布让产品和工程终于在看同一张图,需求对齐的速度快了不止一倍。</p>
+				<footer>
+					<span class="q-name">周牧之</span>
+					<span class="q-role">资深后端工程师 · 拓扑网络</span>
+				</footer>
+			</blockquote>
+		</div>
+	</section>
+
+	<!-- ============================ 定价 ============================ -->
+	<section class="pricing wrap" id="pricing" aria-labelledby="pricing-title">
+		<div class="pricing-head">
+			<h2 class="section-title" id="pricing-title" data-reveal>按用量计费,从免费开始。</h2>
+			<p class="section-sub" data-reveal data-delay="80">开发阶段免费,规模化时才付费。</p>
+		</div>
+
+		<div class="tiers">
+			<article class="tier" data-reveal>
+				<h3 class="tier-name">开发者</h3>
+				<p class="tier-price"><span class="mono">¥0</span><span class="tier-unit">/ 起步</span></p>
+				<p class="tier-desc">适合个人探索与原型验证。</p>
+				<ul class="tier-list">
+					<li>单人工作区</li>
+					<li>可视化编排画布</li>
+					<li>每月 1,000 次运行</li>
+					<li>社区支持</li>
+				</ul>
+				<a class="btn btn-outline btn-block" href="#docs">免费开始</a>
+			</article>
+
+			<article class="tier tier-featured" data-reveal data-delay="80">
+				<span class="tier-flag">最受欢迎</span>
+				<h3 class="tier-name">团队</h3>
+				<p class="tier-price"><span class="mono">¥180</span><span class="tier-unit">/ 人 / 月</span></p>
+				<p class="tier-desc">让协作、评测与运维成为团队日常。</p>
+				<ul class="tier-list">
+					<li>多人协作与角色权限</li>
+					<li>评测集与自动回归</li>
+					<li>全链路追踪与告警</li>
+					<li>版本历史与一键回滚</li>
+				</ul>
+				<a class="btn btn-primary btn-block" href="#docs">免费开始</a>
+			</article>
+
+			<article class="tier" data-reveal data-delay="160">
+				<h3 class="tier-name">企业</h3>
+				<p class="tier-price"><span class="tier-custom">定制</span></p>
+				<p class="tier-desc">为规模化与合规而生。</p>
+				<ul class="tier-list">
+					<li>私有化 / VPC 部署</li>
+					<li>SSO 与审计日志</li>
+					<li>SLA 与专属支持</li>
+					<li>安全评审与合规</li>
+				</ul>
+				<a class="btn btn-outline btn-block" href="#docs">联系销售</a>
+			</article>
+		</div>
+	</section>
+
+	<!-- ============================ 收尾 CTA ============================ -->
+	<section class="cta" aria-labelledby="cta-title">
+		<div class="cta-bg" aria-hidden="true"></div>
+		<div class="wrap cta-inner">
+			<h2 class="cta-title" id="cta-title" data-reveal>准备好指挥你的第一支<br />智能体合奏了吗?</h2>
+			<p class="cta-sub" data-reveal data-delay="80">几分钟内跑起第一条编排链路,不需要信用卡。</p>
+			<div class="cta-actions" data-reveal data-delay="160">
+				<a class="btn btn-primary btn-lg" href="#pricing">免费开始</a>
+				<a class="btn btn-ghost-invert btn-lg" href="#docs">阅读文档</a>
+			</div>
+		</div>
+	</section>
+</main>
+
+<!-- ============================ 页脚 ============================ -->
+<footer class="site-footer">
+	<div class="wrap footer-inner">
+		<div class="footer-brand">
+			<a class="brand" href="#top" aria-label="Ensemble 首页">
+				<svg class="brand-mark" viewBox="0 0 32 32" width="24" height="24" aria-hidden="true">
+					<g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+						<circle cx="16" cy="8" r="2.6" /><circle cx="8" cy="23" r="2.6" /><circle cx="24" cy="23" r="2.6" />
+						<path d="M16 10.6 9.4 20.6M16 10.6 22.6 20.6M10.4 23h11.2" />
+					</g>
+				</svg>
+				<span class="brand-word">Ensemble</span>
+			</a>
+			<p class="footer-tag">面向工程团队的智能体编排平台。</p>
+		</div>
+
+		<nav class="footer-cols" aria-label="页脚导航">
+			<div class="fcol">
+				<h4>产品</h4>
+				<a href="#orchestrate">编排引擎</a>
+				<a href="#create">创建智能体</a>
+				<a href="#observe">可观测</a>
+				<a href="#pricing">定价</a>
+			</div>
+			<div class="fcol">
+				<h4>开发者</h4>
+				<a href="#docs">文档</a>
+				<a href="#docs">API 参考</a>
+				<a href="#docs">示例库</a>
+				<a href="#docs">系统状态</a>
+			</div>
+			<div class="fcol">
+				<h4>公司</h4>
+				<a href="#docs">关于</a>
+				<a href="#docs">博客</a>
+				<a href="#docs">招聘</a>
+				<a href="#docs">联系</a>
+			</div>
+			<div class="fcol">
+				<h4>法务</h4>
+				<a href="#docs">隐私政策</a>
+				<a href="#docs">服务条款</a>
+			</div>
+		</nav>
+	</div>
+	<div class="wrap footer-bottom">
+		<span>© 2026 Ensemble</span>
+		<span class="footer-note">为智能体编排而造</span>
+	</div>
+</footer>
+
+<script src="main.js" defer></script>
